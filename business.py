@@ -1,80 +1,799 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""MONEY AI BUSINESS V2: create one polished Excel template per day, no sales."""
+
+"""
+MONEY AI BUSINESS V3 PRO
+
+Création automatique d'un modèle Excel
+professionnel d'inventaire domestique.
+
+Fonctionnalités :
+- 200 lignes de saisie
+- Listes déroulantes
+- Calculs automatiques
+- Tableau de bord
+- Graphique
+- Alertes
+- Guide d'utilisation
+- Catalogue commercial
+
+Budget : 0 CHF
+Aucune vente automatique.
+"""
+
 from pathlib import Path
 from datetime import datetime, timezone
+
 from openpyxl import Workbook
-from openpyxl.styles import Font, PatternFill, Alignment
+from openpyxl.styles import (
+    Font,
+    PatternFill,
+    Alignment,
+)
+
 from openpyxl.chart import BarChart, Reference
-from openpyxl.worksheet.datavalidation import DataValidation
 
-PRODUCTS = [
-    ('budget-familial','Budget familial','Finances personnelles',['Date','Categorie','Description','Entree CHF','Sortie CHF','Solde CHF']),
-    ('projets-personnels','Suivi de projets','Organisation',['Projet','Tache','Priorite','Echeance','Statut','Notes']),
-    ('inventaire-maison','Inventaire maison','Vie quotidienne',['Objet','Piece','Quantite','Valeur unitaire CHF','Valeur totale CHF','Notes']),
-    ('publications','Calendrier de publications','Marketing',['Date','Canal','Sujet','Format','Statut','Notes']),
-    ('budget-evenement','Budget evenement','Evenements',['Poste','Budget CHF','Depense CHF','Ecart CHF','Statut','Notes']),
-    ('revisions','Planning de revisions','Education',['Matiere','Sujet','Duree prevue min','Duree realisee min','Progression %','Notes']),
-    ('repas-semaine','Planificateur de repas','Vie quotidienne',['Jour','Repas','Ingredients','Quantite','A acheter','Notes']),
+from openpyxl.worksheet.datavalidation import (
+    DataValidation,
+)
+
+from openpyxl.formatting.rule import CellIsRule
+from openpyxl.utils import get_column_letter
+
+
+# ==================================================
+# CONFIGURATION
+# ==================================================
+
+VERSION = "MONEY AI BUSINESS V3 PRO"
+
+NAVY = "17324D"
+TEAL = "087E8B"
+PALE = "E9F4F5"
+BLUE = "1261A0"
+ORANGE = "FFF0D5"
+
+PRODUCT_FOLDER = "produits"
+
+PRODUCT_NAME = "inventaire-maison-pro.xlsx"
+
+MAX_ROWS = 200
+
+
+# ==================================================
+# CATEGORIES
+# ==================================================
+
+CATEGORIES = [
+    "Electronique",
+    "Mobilier",
+    "Electromenager",
+    "Vetements",
+    "Bijoux",
+    "Loisirs",
+    "Outils",
+    "Autre",
 ]
-BLUE='153653'; TEAL='087E8B'; PALE='E9F4F5'
 
-def make_book(product, dest):
-    slug,title,category,headers=product
-    wb=Workbook(); ws=wb.active;ws.title='Saisie'; ws.sheet_view.showGridLines=False
-    ws.merge_cells('A1:F1');ws['A1']=title;ws['A1'].font=Font(size=20,bold=True,color='FFFFFF');ws['A1'].fill=PatternFill('solid',fgColor=BLUE);ws.row_dimensions[1].height=35
-    ws.merge_cells('A2:F2');ws['A2']='Modele a completer | cellules bleues = saisie | calculs automatiques en noir';ws['A2'].font=Font(color='607080',italic=True)
-    for col,label in enumerate(headers,1):
-        cell=ws.cell(4,col,label);cell.fill=PatternFill('solid',fgColor=TEAL);cell.font=Font(color='FFFFFF',bold=True);cell.alignment=Alignment(wrap_text=True)
-    ws.row_dimensions[4].height=32;ws.freeze_panes='A5';ws.auto_filter.ref='A4:F104'
-    for c in 'ABCDEF':ws.column_dimensions[c].width=23
-    ws.column_dimensions['C'].width=32;ws.column_dimensions['F'].width=32
-    for r in range(5,105):
-        for c in range(1,7):
-            cell=ws.cell(r,c);cell.fill=PatternFill('solid',fgColor='FFFFFF' if r%2 else PALE)
-            cell.font=Font(color='1261A0' if c!=5 else '000000')
-        if slug=='budget-familial':
-            ws.cell(r,6,f'=IF(COUNTA(A{r}:E{r})=0,"",SUM(D$5:D{r})-SUM(E$5:E{r}))')
-        elif slug=='inventaire-maison':
-            ws.cell(r,5,f'=IF(OR(C{r}="",D{r}=""),"",C{r}*D{r})')
-        elif slug=='budget-evenement':
-            ws.cell(r,4,f'=IF(OR(B{r}="",C{r}=""),"",B{r}-C{r})')
-        elif slug=='revisions':
-            ws.cell(r,5,f'=IF(OR(C{r}="",C{r}=0,D{r}=""),"",MIN(1,D{r}/C{r}))');ws.cell(r,5).number_format='0%'
-    if slug in ('projets-personnels','publications'):
-        dv=DataValidation(type='list',formula1='"A faire,En cours,Termine"');ws.add_data_validation(dv);dv.add('E5:E104')
-    info=wb.create_sheet('Tableau de bord');info.sheet_view.showGridLines=False
-    info['A1']='TABLEAU DE BORD';info['A1'].font=Font(size=19,bold=True,color=BLUE)
-    info['A3']='Lignes renseignees';info['B3']='=COUNTA(Saisie!A5:A104)'
-    info['A5']='Indicateur';info['B5']='Valeur'
-    if slug=='budget-familial':
-        info['A6']='Entrees CHF';info['B6']='=SUM(Saisie!D5:D104)';info['A7']='Sorties CHF';info['B7']='=SUM(Saisie!E5:E104)';info['A8']='Solde CHF';info['B8']='=B6-B7'
-    elif slug=='inventaire-maison':info['A6']='Valeur totale CHF';info['B6']='=SUM(Saisie!E5:E104)'
-    elif slug=='budget-evenement':info['A6']='Budget CHF';info['B6']='=SUM(Saisie!B5:B104)';info['A7']='Depenses CHF';info['B7']='=SUM(Saisie!C5:C104)';info['A8']='Reste CHF';info['B8']='=B6-B7'
-    elif slug=='revisions':info['A6']='Minutes prevues';info['B6']='=SUM(Saisie!C5:C104)';info['A7']='Minutes realisees';info['B7']='=SUM(Saisie!D5:D104)'
-    else:info['A6']='Elements saisis';info['B6']='=COUNTA(Saisie!A5:A104)'
-    for col in ('A','B'):info.column_dimensions[col].width=28
-    for row in (5,):
-        for cell in info[row][:2]:cell.fill=PatternFill('solid',fgColor=TEAL);cell.font=Font(color='FFFFFF',bold=True)
-    if slug in ('budget-familial','budget-evenement','revisions'):
-        chart=BarChart();chart.title='Synthese';chart.add_data(Reference(info,min_col=2,min_row=6,max_row=7),titles_from_data=False);chart.set_categories(Reference(info,min_col=1,min_row=6,max_row=7));info.add_chart(chart,'D5')
-    guide=wb.create_sheet('Instructions');guide['A1']='Guide utilisateur';guide['A1'].font=Font(size=18,bold=True,color=BLUE)
-    guide['A3']='1. Remplir uniquement les champs de la feuille Saisie.'
-    guide['A4']='2. Les cellules calculees se mettent a jour dans Excel.'
-    guide['A5']='3. Consulter le tableau de bord pour la synthese.'
-    guide['A7']='Brouillon a verifier et enrichir avant toute vente.'
-    guide.column_dimensions['A'].width=90
-    wb.save(dest)
+ROOMS = [
+    "Salon",
+    "Cuisine",
+    "Chambre",
+    "Bureau",
+    "Salle de bains",
+    "Cave",
+    "Garage",
+    "Autre",
+]
+
+STATES = [
+    "Excellent",
+    "Bon",
+    "A reparer",
+    "A remplacer",
+]
+
+
+# ==================================================
+# COLONNES DU TABLEAU
+# ==================================================
+
+HEADERS = [
+    "Objet",
+    "Categorie",
+    "Piece",
+    "Quantite",
+    "Valeur unitaire CHF",
+    "Date achat",
+    "Etat",
+    "Reference / serie",
+    "Notes",
+    "Valeur totale CHF",
+    "A verifier",
+]
+
+
+# ==================================================
+# MISE EN FORME DES EN-TETES
+# ==================================================
+
+def format_header(cell):
+
+    cell.fill = PatternFill(
+        fill_type="solid",
+        fgColor=TEAL,
+    )
+
+    cell.font = Font(
+        name="Aptos",
+        size=10,
+        bold=True,
+        color="FFFFFF",
+    )
+
+    cell.alignment = Alignment(
+        vertical="center",
+        wrap_text=True,
+    )
+
+
+# ==================================================
+# CREATION DU CLASSEUR
+# ==================================================
+
+def create_workbook(file_path):
+
+    wb = Workbook()
+
+    ws = wb.active
+    ws.title = "Inventaire"
+
+    ws.sheet_view.showGridLines = False
+
+    # ----------------------------------------------
+    # TITRE
+    # ----------------------------------------------
+
+    ws.merge_cells("A1:K2")
+
+    ws["A1"] = (
+        "INVENTAIRE MAISON | EDITION PRO"
+    )
+
+    ws["A1"].font = Font(
+        name="Aptos Display",
+        size=20,
+        bold=True,
+        color="FFFFFF",
+    )
+
+    ws["A1"].fill = PatternFill(
+        fill_type="solid",
+        fgColor=NAVY,
+    )
+
+    ws["A1"].alignment = Alignment(
+        vertical="center",
+    )
+
+    ws.row_dimensions[1].height = 28
+    ws.row_dimensions[2].height = 16
+
+    ws.merge_cells("A3:K3")
+
+    ws["A3"] = (
+        "Completez les colonnes bleues. "
+        "Les valeurs et alertes sont calculees "
+        "automatiquement."
+    )
+
+    ws["A3"].font = Font(
+        italic=True,
+        color="52697A",
+        size=11,
+    )
+
+    # ----------------------------------------------
+    # EN-TETES
+    # ----------------------------------------------
+
+    for col, name in enumerate(HEADERS, 1):
+
+        cell = ws.cell(
+            row=5,
+            column=col,
+            value=name,
+        )
+
+        format_header(cell)
+
+    ws.row_dimensions[5].height = 36
+
+    # ----------------------------------------------
+    # LARGEUR DES COLONNES
+    # ----------------------------------------------
+
+    widths = [
+        28, 21, 20, 13, 22, 17,
+        18, 24, 30, 22, 18,
+    ]
+
+    for index, width in enumerate(widths, 1):
+
+        letter = get_column_letter(index)
+
+        ws.column_dimensions[letter].width = width
+
+    # ----------------------------------------------
+    # FILTRES ET FIGEMENT
+    # ----------------------------------------------
+
+    ws.freeze_panes = "D6"
+
+    ws.auto_filter.ref = "A5:K205"
+
+    # ----------------------------------------------
+    # LIGNES DE SAISIE
+    # ----------------------------------------------
+
+    for row in range(6, 206):
+
+        for col in range(1, 12):
+
+            cell = ws.cell(
+                row=row,
+                column=col,
+            )
+
+            background = (
+                "FFFFFF"
+                if row % 2
+                else PALE
+            )
+
+            cell.fill = PatternFill(
+                fill_type="solid",
+                fgColor=background,
+            )
+
+            color = (
+                BLUE
+                if col <= 9
+                else "1F2D38"
+            )
+
+            cell.font = Font(
+                name="Aptos",
+                size=10,
+                color=color,
+            )
+
+            cell.alignment = Alignment(
+                vertical="center",
+            )
+
+        # ------------------------------------------
+        # CALCUL DE LA VALEUR TOTALE
+        # ------------------------------------------
+
+        ws.cell(
+            row=row,
+            column=10,
+            value=(
+                f'=IF(OR(A{row}="",'
+                f'D{row}="",E{row}=""),'
+                f'"",D{row}*E{row})'
+            ),
+        )
+
+        # ------------------------------------------
+        # DETECTION DES ALERTES
+        # ------------------------------------------
+
+        formula = (
+            f'=IF(A{row}="","",'
+            f'IF(OR(D{row}="",E{row}="",'
+            f'D{row}<0,E{row}<0),'
+            f'"A completer",'
+            f'IF(G{row}="A reparer",'
+            f'"Reparation",'
+            f'IF(G{row}="A remplacer",'
+            f'"Remplacement","OK"))))'
+        )
+
+        ws.cell(
+            row=row,
+            column=11,
+            value=formula,
+        )
+
+        # ------------------------------------------
+        # FORMATS NUMERIQUES
+        # ------------------------------------------
+
+        ws.cell(
+            row=row,
+            column=5,
+        ).number_format = '#,##0.00 "CHF"'
+
+        ws.cell(
+            row=row,
+            column=10,
+        ).number_format = '#,##0.00 "CHF"'
+
+        ws.cell(
+            row=row,
+            column=6,
+        ).number_format = "DD.MM.YYYY"
+
+    # ----------------------------------------------
+    # LISTES DEROULANTES
+    # ----------------------------------------------
+
+    validation_lists = [
+        ("B", CATEGORIES),
+        ("C", ROOMS),
+        ("G", STATES),
+    ]
+
+    for column, values in validation_lists:
+
+        formula = '"' + ",".join(values) + '"'
+
+        validation = DataValidation(
+            type="list",
+            formula1=formula,
+            allow_blank=True,
+        )
+
+        validation.error = (
+            "Choisissez une valeur dans la liste."
+        )
+
+        validation.errorTitle = (
+            "Valeur non reconnue"
+        )
+
+        validation.showErrorMessage = True
+
+        ws.add_data_validation(validation)
+
+        validation.add(
+            f"{column}6:{column}205"
+        )
+
+    # ----------------------------------------------
+    # CONTROLE DES VALEURS POSITIVES
+    # ----------------------------------------------
+
+    for column in ["D", "E"]:
+
+        validation = DataValidation(
+            type="decimal",
+            operator="greaterThanOrEqual",
+            formula1="0",
+            allow_blank=True,
+        )
+
+        validation.showErrorMessage = True
+
+        validation.error = (
+            "Entrez une valeur positive ou zero."
+        )
+
+        ws.add_data_validation(validation)
+
+        validation.add(
+            f"{column}6:{column}205"
+        )
+
+    # ----------------------------------------------
+    # ALERTES VISUELLES
+    # ----------------------------------------------
+
+    ws.conditional_formatting.add(
+        "K6:K205",
+        CellIsRule(
+            operator="equal",
+            formula=['"A completer"'],
+            fill=PatternFill(
+                fill_type="solid",
+                fgColor=ORANGE,
+            ),
+        ),
+    )
+
+    # ==================================================
+    # TABLEAU DE BORD
+    # ==================================================
+
+    dashboard = wb.create_sheet(
+        "Tableau de bord",
+        0,
+    )
+
+    dashboard.sheet_view.showGridLines = False
+
+    dashboard.merge_cells("A1:H2")
+
+    dashboard["A1"] = (
+        "TABLEAU DE BORD | INVENTAIRE"
+    )
+
+    dashboard["A1"].font = Font(
+        size=20,
+        bold=True,
+        color="FFFFFF",
+    )
+
+    dashboard["A1"].fill = PatternFill(
+        fill_type="solid",
+        fgColor=NAVY,
+    )
+
+    dashboard["A1"].alignment = Alignment(
+        vertical="center",
+    )
+
+    # ----------------------------------------------
+    # INDICATEURS
+    # ----------------------------------------------
+
+    dashboard["A4"] = "Objets enregistres"
+
+    dashboard["B4"] = (
+        "=COUNTA(Inventaire!A6:A205)"
+    )
+
+    dashboard["D4"] = "Quantite totale"
+
+    dashboard["E4"] = (
+        "=SUM(Inventaire!D6:D205)"
+    )
+
+    dashboard["A6"] = "Valeur totale CHF"
+
+    dashboard["B6"] = (
+        "=SUM(Inventaire!J6:J205)"
+    )
+
+    dashboard["D6"] = "A verifier"
+
+    dashboard["E6"] = (
+        '=COUNTIF(Inventaire!K6:K205,'
+        '"A completer")'
+        '+COUNTIF(Inventaire!K6:K205,'
+        '"Reparation")'
+        '+COUNTIF(Inventaire!K6:K205,'
+        '"Remplacement")'
+    )
+
+    for position in [
+        "A4", "D4", "A6", "D6"
+    ]:
+
+        dashboard[position].font = Font(
+            color=NAVY,
+            bold=True,
+            size=12,
+        )
+
+    for position in [
+        "B4", "E4", "B6", "E6"
+    ]:
+
+        dashboard[position].font = Font(
+            color=TEAL,
+            bold=True,
+            size=18,
+        )
+
+    dashboard["B6"].number_format = (
+        '#,##0.00 "CHF"'
+    )
+
+    # ----------------------------------------------
+    # VALEUR PAR CATEGORIE
+    # ----------------------------------------------
+
+    dashboard["A9"] = "Valeur par categorie"
+
+    dashboard["A9"].font = Font(
+        bold=True,
+        size=14,
+        color=NAVY,
+    )
+
+    dashboard["A10"] = "Categorie"
+    dashboard["B10"] = "Valeur CHF"
+
+    format_header(dashboard["A10"])
+    format_header(dashboard["B10"])
+
+    for row, category in enumerate(
+        CATEGORIES,
+        start=11,
+    ):
+
+        dashboard.cell(
+            row=row,
+            column=1,
+            value=category,
+        )
+
+        dashboard.cell(
+            row=row,
+            column=2,
+            value=(
+                f'=SUMIF('
+                f'Inventaire!B$6:B$205,'
+                f'A{row},'
+                f'Inventaire!J$6:J$205)'
+            ),
+        )
+
+        dashboard.cell(
+            row=row,
+            column=2,
+        ).number_format = '#,##0.00 "CHF"'
+
+    # ----------------------------------------------
+    # GRAPHIQUE
+    # ----------------------------------------------
+
+    chart = BarChart()
+
+    chart.type = "bar"
+
+    chart.title = "Repartition des valeurs"
+
+    chart.y_axis.title = "Categorie"
+    chart.x_axis.title = "CHF"
+
+    data = Reference(
+        dashboard,
+        min_col=2,
+        min_row=10,
+        max_row=18,
+    )
+
+    categories = Reference(
+        dashboard,
+        min_col=1,
+        min_row=11,
+        max_row=18,
+    )
+
+    chart.add_data(
+        data,
+        titles_from_data=True,
+    )
+
+    chart.set_categories(categories)
+
+    chart.width = 17
+    chart.height = 9
+
+    dashboard.add_chart(
+        chart,
+        "D10",
+    )
+
+    for column in "ABCDEFGH":
+
+        dashboard.column_dimensions[
+            column
+        ].width = 20
+
+    dashboard.column_dimensions["A"].width = 27
+    dashboard.column_dimensions["D"].width = 25
+
+    # ==================================================
+    # GUIDE UTILISATEUR
+    # ==================================================
+
+    guide = wb.create_sheet("Guide")
+
+    guide.sheet_view.showGridLines = False
+
+    guide.column_dimensions["A"].width = 110
+
+    guide["A1"] = "GUIDE DE DEMARRAGE"
+
+    guide["A1"].font = Font(
+        size=20,
+        bold=True,
+        color=NAVY,
+    )
+
+    instructions = [
+
+        "1. Dans Inventaire, saisissez un objet par ligne.",
+
+        "2. Vous disposez de 200 lignes de saisie.",
+
+        "3. Choisissez une categorie, une piece et un etat.",
+
+        "4. Indiquez la quantite et la valeur unitaire.",
+
+        "5. La valeur totale est calculee automatiquement.",
+
+        "6. Les alertes signalent les informations manquantes.",
+
+        "7. Consultez le Tableau de bord pour les statistiques.",
+
+        "8. Utilisez les filtres pour retrouver vos objets.",
+
+        "9. Conservez une copie privee de votre inventaire.",
+
+        "10. Les valeurs sont indicatives.",
+
+        "11. Testez ce brouillon avant toute commercialisation.",
+
+    ]
+
+    for row, text in enumerate(
+        instructions,
+        start=3,
+    ):
+
+        cell = guide.cell(
+            row=row,
+            column=1,
+            value=text,
+        )
+
+        cell.font = Font(
+            size=11,
+            color="34495E",
+        )
+
+        guide.row_dimensions[row].height = 25
+
+    # ----------------------------------------------
+    # RECALCUL A L'OUVERTURE
+    # ----------------------------------------------
+
+    wb.calculation.fullCalcOnLoad = True
+
+    # ----------------------------------------------
+    # ENREGISTREMENT
+    # ----------------------------------------------
+
+    wb.save(file_path)
+
+
+# ==================================================
+# PROGRAMME PRINCIPAL
+# ==================================================
 
 def main():
-    today=datetime.now(timezone.utc).date();p=PRODUCTS[today.toordinal()%len(PRODUCTS)]
-    folder=Path('produits');folder.mkdir(exist_ok=True)
-    path=folder/(p[0]+'.xlsx')
-    if not path.exists():make_book(p,path)
-    card=folder/(p[0]+'-fiche.md')
-    if not card.exists():card.write_text('# '+p[1]+'\n\nCategorie : '+p[2]+'\n\nProduit : classeur Excel avec saisie, formules, tableau de bord et instructions.\n\nPrix : a tester, aucune demande verifiee.\n\nStatut : brouillon non publie.\n',encoding='utf-8')
-    lines=['# MONEY AI BUSINESS V2 - Catalogue','',f'Derniere mise a jour : {today.isoformat()}','','Brouillons non publies, aucune vente realisee.','']
-    for f in sorted(folder.glob('*-fiche.md')):lines.append(f'- [{f.stem}](produits/{f.name})')
-    Path('catalogue.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
-    print('Produit prepare :',path)
-if __name__=='__main__':main()
+
+    print("=" * 50)
+
+    print(VERSION)
+
+    print("Budget : 0 CHF")
+
+    print("Creation de produits Excel")
+
+    print("=" * 50)
+
+    folder = Path(PRODUCT_FOLDER)
+
+    folder.mkdir(
+        exist_ok=True
+    )
+
+    product_path = folder / PRODUCT_NAME
+
+    # Ne pas remplacer un produit deja cree.
+
+    if not product_path.exists():
+
+        create_workbook(product_path)
+
+    # ----------------------------------------------
+    # FICHE COMMERCIALE
+    # ----------------------------------------------
+
+    card_path = folder / (
+        "inventaire-maison-pro-fiche.md"
+    )
+
+    if not card_path.exists():
+
+        card_content = """# Inventaire maison PRO
+
+## Description
+
+Classeur Excel pour organiser les biens
+et objets de la maison.
+
+## Fonctionnalites
+
+- 200 lignes de saisie
+- Listes deroulantes
+- Calculs automatiques
+- Tableau de bord
+- Graphique
+- Alertes
+- Guide utilisateur
+
+## Statut
+
+Brouillon a tester avant commercialisation.
+
+## Prix
+
+A definir apres verification de la demande.
+
+Aucune vente automatique.
+"""
+
+        card_path.write_text(
+            card_content,
+            encoding="utf-8",
+        )
+
+    # ----------------------------------------------
+    # CATALOGUE
+    # ----------------------------------------------
+
+    today = datetime.now(
+        timezone.utc
+    ).date()
+
+    lines = [
+
+        "# MONEY AI BUSINESS V3 - Catalogue",
+
+        "",
+
+        "Derniere mise a jour : "
+        + today.isoformat(),
+
+        "",
+
+        "Brouillons non publies.",
+
+        "Aucune vente effectuee.",
+
+        "",
+
+    ]
+
+    for file in sorted(
+        folder.glob("*-fiche.md")
+    ):
+
+        lines.append(
+            "- ["
+            + file.stem
+            + "](produits/"
+            + file.name
+            + ")"
+        )
+
+    Path("catalogue.md").write_text(
+        "\n".join(lines) + "\n",
+        encoding="utf-8",
+    )
+
+    print(
+        "Produit prepare :",
+        product_path,
+    )
+
+    print(
+        "Catalogue mis a jour."
+    )
+
+    print(
+        "Aucune transaction effectuee."
+    )
+
+
+if __name__ == "__main__":
+
+    main()
