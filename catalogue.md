@@ -1,9 +1,8 @@
-# MONEY AI BUSINESS - Catalogue en préparation
+# MONEY AI BUSINESS V2 - Catalogue
 
-Dernière mise à jour : 2026-12-22
+Derniere mise a jour : 2026-12-22
 
-**Brouillons uniquement : aucun produit publié, aucune vente effectuée.**
+Brouillons non publies, aucune vente realisee.
 
-Les idées ci-dessous ne proviennent pas d'une étude de marché vérifiée.
-
+- [inventaire-maison-fiche](produits/inventaire-maison-fiche.md)
 - [projets-personnels-fiche](produits/projets-personnels-fiche.md)
