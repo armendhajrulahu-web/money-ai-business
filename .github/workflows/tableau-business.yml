@@ -1,0 +1,92 @@
+# ======================================================
+# MONEY AI BUSINESS - TABLEAU DE BORD V1
+# ======================================================
+
+name: Money AI Business - Tableau de bord
+
+# ======================================================
+# DECLENCHEMENT
+# ======================================================
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: "43 9 * * 6"
+
+# ======================================================
+# AUTORISATIONS
+# ======================================================
+
+permissions:
+  contents: read
+
+# ======================================================
+# PROGRAMME PRINCIPAL
+# ======================================================
+
+jobs:
+
+  tableau:
+
+    name: Generer tableau de bord Business
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 10
+
+    steps:
+
+      # 1. Recuperer les fichiers GitHub
+
+      - name: Recuperer les fichiers
+        uses: actions/checkout@v4
+
+      # 2. Installer Python
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+
+        with:
+          python-version: "3.11"
+
+      # 3. Verifier le programme
+
+      - name: Verifier le code Python
+        run: |
+          python -m py_compile tableau_business.py
+
+      # 4. Generer le tableau de bord
+
+      - name: Generer tableau de bord
+        run: |
+          python tableau_business.py
+
+      # 5. Verifier les resultats
+
+      - name: Verifier les fichiers generes
+        run: |
+          test -f tableau_business/etat_business.json
+          test -f tableau_business/tableau_de_bord.html
+
+          echo "Tableau de bord Business genere"
+
+      # 6. Sauvegarder les resultats
+
+      - name: Sauvegarder le tableau de bord
+        if: always()
+
+        uses: actions/upload-artifact@v4
+
+        with:
+          name: Money-AI-Business-Tableau
+
+          path: tableau_business/
+
+          retention-days: 7
+
+          if-no-files-found: warn
+
+# ======================================================
+# FIN DU PROGRAMME
+# ======================================================
