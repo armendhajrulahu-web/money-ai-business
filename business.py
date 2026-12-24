@@ -2,21 +2,10 @@
 # -*- coding: utf-8 -*-
 
 """
-MONEY AI BUSINESS V3.1 MOBILE
+MONEY AI BUSINESS V3.2 CORRIGE
 
-Création automatique d'un inventaire Excel
-adapté aux petits écrans.
-
-Fonctionnalités :
-- Saisie simplifiée sur téléphone
-- 200 lignes disponibles
-- Calculs automatiques
-- Listes déroulantes
-- Alertes
-- Tableau de bord mobile
-- Graphique
-- Guide d'utilisation
-- Catalogue automatique
+Generation automatique de produits Excel.
+Optimisation pour telephone Android.
 
 Budget : 0 CHF
 Aucune vente automatique.
@@ -26,46 +15,31 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 from openpyxl import Workbook
-
 from openpyxl.styles import (
     Font,
     PatternFill,
     Alignment,
 )
-
-from openpyxl.chart import (
-    BarChart,
-    Reference,
-)
-
-from openpyxl.worksheet.datavalidation import (
-    DataValidation,
-)
-
+from openpyxl.chart import BarChart, Reference
+from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import FormulaRule
 
 
-# ==================================================
+# ==========================================
 # CONFIGURATION
-# ==================================================
+# ==========================================
 
-VERSION = "MONEY AI BUSINESS V3.1 MOBILE"
+VERSION = "MONEY AI BUSINESS V3.2"
 
-NAVY = "18344E"
-TEAL = "087E8B"
-PALE = "EDF6F7"
-BLUE = "145EA8"
+DOSSIER = Path("produits")
 
-PRODUCT_FOLDER = "produits"
+FICHIER = "inventaire-maison-pro-mobile-v32.xlsx"
 
-PRODUCT_NAME = "inventaire-maison-pro-mobile.xlsx"
+COULEUR_TITRE = "17344C"
+COULEUR_ENTETE = "087E8B"
+COULEUR_SAISIE = "EAF5FF"
+COULEUR_ALERTE = "FFE3C2"
 
-MAX_ROWS = 200
-
-
-# ==================================================
-# CATEGORIES
-# ==================================================
 
 CATEGORIES = [
     "Electronique",
@@ -78,7 +52,7 @@ CATEGORIES = [
     "Autre",
 ]
 
-ROOMS = [
+PIECES = [
     "Salon",
     "Cuisine",
     "Chambre",
@@ -89,7 +63,7 @@ ROOMS = [
     "Autre",
 ]
 
-STATES = [
+ETATS = [
     "Excellent",
     "Bon",
     "A reparer",
@@ -97,292 +71,229 @@ STATES = [
 ]
 
 
-# ==================================================
-# COLONNES
-# ==================================================
+# ==========================================
+# CREATION EXCEL
+# ==========================================
 
-HEADERS = [
-    "Objet",
-    "Piece",
-    "Qte",
-    "Prix CHF",
-    "Total CHF",
-    "Categorie",
-    "Etat",
-    "Date achat",
-    "Reference",
-    "Notes",
-    "Alerte",
-]
-
-
-# ==================================================
-# MISE EN FORME
-# ==================================================
-
-def format_title(cell, text):
-
-    cell.value = text
-
-    cell.fill = PatternFill(
-        fill_type="solid",
-        fgColor=NAVY,
-    )
-
-    cell.font = Font(
-        name="Aptos",
-        size=16,
-        bold=True,
-        color="FFFFFF",
-    )
-
-    cell.alignment = Alignment(
-        vertical="center",
-    )
-
-
-def format_header(cell, text):
-
-    cell.value = text
-
-    cell.fill = PatternFill(
-        fill_type="solid",
-        fgColor=TEAL,
-    )
-
-    cell.font = Font(
-        name="Aptos",
-        size=10,
-        bold=True,
-        color="FFFFFF",
-    )
-
-    cell.alignment = Alignment(
-        wrap_text=True,
-        vertical="center",
-    )
-
-
-# ==================================================
-# CREATION DU CLASSEUR
-# ==================================================
-
-def create_workbook(file_path):
+def creer_excel(chemin):
 
     wb = Workbook()
 
-    ws = wb.active
+    saisie = wb.active
+    saisie.title = "Saisie mobile"
 
-    ws.title = "Saisie mobile"
+    resume = wb.create_sheet("Resume mobile")
+    guide = wb.create_sheet("Guide")
 
-    ws.sheet_view.showGridLines = False
+    for feuille in wb:
+        feuille.sheet_view.showGridLines = False
+        feuille.sheet_view.zoomScale = 90
 
-    ws.sheet_view.zoomScale = 85
+    # ======================================
+    # SAISIE MOBILE
+    # ======================================
 
-    # ----------------------------------------------
-    # TITRE
-    # ----------------------------------------------
+    saisie.merge_cells("A1:E2")
 
-    ws.merge_cells("A1:E2")
+    titre = saisie["A1"]
+    titre.value = "INVENTAIRE MAISON PRO"
 
-    format_title(
-        ws["A1"],
-        "INVENTAIRE MAISON PRO",
+    titre.font = Font(
+        size=15,
+        bold=True,
+        color="FFFFFF",
     )
 
-    ws.row_dimensions[1].height = 26
-
-    ws.merge_cells("A3:E3")
-
-    ws["A3"] = (
-        "Remplissez A a D. "
-        "Le total se calcule en E."
+    titre.fill = PatternFill(
+        fill_type="solid",
+        fgColor=COULEUR_TITRE,
     )
 
-    ws["A3"].font = Font(
-        color="52697A",
+    titre.alignment = Alignment(
+        vertical="center",
+    )
+
+    saisie.merge_cells("A3:E3")
+
+    saisie["A3"] = (
+        "Remplir les cellules bleues. "
+        "Total automatique."
+    )
+
+    saisie["A3"].font = Font(
         italic=True,
         size=10,
     )
 
-    # ----------------------------------------------
-    # EN-TETES
-    # ----------------------------------------------
+    colonnes = [
+        "Objet",
+        "Piece",
+        "Qte",
+        "Prix CHF",
+        "Total CHF",
+        "Categorie",
+        "Etat",
+        "Date achat",
+        "Reference",
+        "Notes",
+        "Alerte",
+    ]
 
-    for col, name in enumerate(
-        HEADERS,
+    largeurs = [
+        23, 16, 9, 14, 16, 19,
+        17, 15, 20, 25, 19,
+    ]
+
+    for numero, nom in enumerate(
+        colonnes,
         start=1,
     ):
 
-        format_header(
-            ws.cell(
-                row=5,
-                column=col,
-            ),
-            name,
+        cellule = saisie.cell(
+            row=5,
+            column=numero,
+            value=nom,
         )
 
-    ws.row_dimensions[5].height = 34
+        cellule.fill = PatternFill(
+            fill_type="solid",
+            fgColor=COULEUR_ENTETE,
+        )
 
-    # ----------------------------------------------
-    # LARGEUR DES COLONNES
-    # ----------------------------------------------
+        cellule.font = Font(
+            bold=True,
+            color="FFFFFF",
+        )
 
-    widths = {
-        "A": 24,
-        "B": 17,
-        "C": 9,
-        "D": 15,
-        "E": 17,
-        "F": 19,
-        "G": 17,
-        "H": 16,
-        "I": 24,
-        "J": 27,
-        "K": 19,
-    }
+        cellule.alignment = Alignment(
+            wrap_text=True,
+            vertical="center",
+        )
 
-    for column, width in widths.items():
+        lettre = cellule.column_letter
 
-        ws.column_dimensions[
-            column
-        ].width = width
+        saisie.column_dimensions[
+            lettre
+        ].width = largeurs[numero - 1]
 
-    # ----------------------------------------------
-    # FILTRES
-    # ----------------------------------------------
+    saisie.row_dimensions[5].height = 36
 
-    ws.freeze_panes = "A6"
+    saisie.freeze_panes = "A6"
+    saisie.auto_filter.ref = "A5:K205"
 
-    ws.auto_filter.ref = "A5:K205"
+    # ======================================
+    # 200 LIGNES
+    # ======================================
 
-    # ----------------------------------------------
-    # LIGNES DE SAISIE
-    # ----------------------------------------------
+    for ligne in range(6, 206):
 
-    for row in range(6, 206):
+        saisie.row_dimensions[
+            ligne
+        ].height = 27
 
-        for col in range(1, 12):
+        for colonne in range(1, 12):
 
-            cell = ws.cell(
-                row=row,
-                column=col,
+            cellule = saisie.cell(
+                row=ligne,
+                column=colonne,
             )
 
-            background = (
-                "FFFFFF"
-                if row % 2
-                else PALE
+            if colonne not in (5, 11):
+
+                cellule.fill = PatternFill(
+                    fill_type="solid",
+                    fgColor=COULEUR_SAISIE,
+                )
+
+            cellule.font = Font(
+                size=11,
+                color="17344C",
             )
 
-            cell.fill = PatternFill(
-                fill_type="solid",
-                fgColor=background,
-            )
-
-            color = (
-                BLUE
-                if col not in (5, 11)
-                else "1F2D38"
-            )
-
-            cell.font = Font(
-                name="Aptos",
-                size=10,
-                color=color,
-            )
-
-            cell.alignment = Alignment(
+            cellule.alignment = Alignment(
                 vertical="center",
             )
 
-        # ------------------------------------------
-        # CALCUL AUTOMATIQUE DU TOTAL
-        # ------------------------------------------
+        # Calcul automatique
 
-        ws.cell(
-            row=row,
+        saisie.cell(
+            row=ligne,
             column=5,
             value=(
-                f'=IF(OR(A{row}="",'
-                f'C{row}="",D{row}=""),'
-                f'"",C{row}*D{row})'
+                f'=IF(OR(A{ligne}="",'
+                f'C{ligne}="",D{ligne}=""),'
+                f'"",IF(OR(C{ligne}<0,'
+                f'D{ligne}<0),"",'
+                f'C{ligne}*D{ligne}))'
             ),
         )
 
-        # ------------------------------------------
-        # ALERTES
-        # ------------------------------------------
+        # Alertes
 
-        formula = (
-            f'=IF(A{row}="","",'
-            f'IF(OR(C{row}="",D{row}=""),'
-            f'"A completer",'
-            f'IF(G{row}="A reparer",'
-            f'"Reparation",'
-            f'IF(G{row}="A remplacer",'
-            f'"Remplacement","OK"))))'
-        )
-
-        ws.cell(
-            row=row,
+        saisie.cell(
+            row=ligne,
             column=11,
-            value=formula,
+            value=(
+                f'=IF(A{ligne}="","",'
+                f'IF(OR(C{ligne}="",'
+                f'D{ligne}="",'
+                f'C{ligne}<0,'
+                f'D{ligne}<0),'
+                f'"A completer",'
+                f'IF(G{ligne}="A reparer",'
+                f'"Reparation",'
+                f'IF(G{ligne}="A remplacer",'
+                f'"Remplacement","OK"))))'
+            ),
         )
 
-        # ------------------------------------------
-        # FORMATS
-        # ------------------------------------------
+        for colonne in (4, 5):
 
-        for col in (4, 5):
-
-            ws.cell(
-                row=row,
-                column=col,
+            saisie.cell(
+                row=ligne,
+                column=colonne,
             ).number_format = '#,##0.00 "CHF"'
 
-        ws.cell(
-            row=row,
+        saisie.cell(
+            row=ligne,
             column=8,
         ).number_format = "DD.MM.YYYY"
 
-    # ==================================================
+    # ======================================
     # LISTES DEROULANTES
-    # ==================================================
+    # ======================================
 
-    validation_lists = [
-        ("B", ROOMS),
+    listes = [
+        ("B", PIECES),
         ("F", CATEGORIES),
-        ("G", STATES),
+        ("G", ETATS),
     ]
 
-    for column, values in validation_lists:
+    for colonne, valeurs in listes:
 
-        formula = '"' + ",".join(values) + '"'
+        formule = '"' + ",".join(valeurs) + '"'
 
         validation = DataValidation(
             type="list",
-            formula1=formula,
+            formula1=formule,
             allow_blank=True,
         )
 
         validation.showErrorMessage = True
 
-        validation.error = (
-            "Choisissez une valeur dans la liste."
+        saisie.add_data_validation(
+            validation
         )
-
-        ws.add_data_validation(validation)
 
         validation.add(
-            f"{column}6:{column}205"
+            f"{colonne}6:{colonne}205"
         )
 
-    # ----------------------------------------------
-    # VALEURS POSITIVES
-    # ----------------------------------------------
+    # ======================================
+    # VALIDATION DES NOMBRES
+    # ======================================
 
-    for column in ("C", "D"):
+    for colonne in ("C", "D"):
 
         validation = DataValidation(
             type="decimal",
@@ -393,21 +304,19 @@ def create_workbook(file_path):
 
         validation.showErrorMessage = True
 
-        validation.error = (
-            "Entrez un nombre positif."
+        saisie.add_data_validation(
+            validation
         )
-
-        ws.add_data_validation(validation)
 
         validation.add(
-            f"{column}6:{column}205"
+            f"{colonne}6:{colonne}205"
         )
 
-    # ----------------------------------------------
+    # ======================================
     # ALERTES VISUELLES
-    # ----------------------------------------------
+    # ======================================
 
-    ws.conditional_formatting.add(
+    saisie.conditional_formatting.add(
         "K6:K205",
         FormulaRule(
             formula=[
@@ -415,400 +324,346 @@ def create_workbook(file_path):
             ],
             fill=PatternFill(
                 fill_type="solid",
-                fgColor="FFF0D5",
+                fgColor=COULEUR_ALERTE,
             ),
         ),
     )
 
-    # ==================================================
-    # TABLEAU DE BORD MOBILE
-    # ==================================================
+    # ======================================
+    # TABLEAU DE BORD
+    # ======================================
 
-    dashboard = wb.create_sheet(
-        "Resume mobile"
+    resume.merge_cells("A1:C2")
+
+    resume["A1"] = "MON INVENTAIRE"
+
+    resume["A1"].font = Font(
+        size=16,
+        bold=True,
+        color="FFFFFF",
     )
 
-    dashboard.sheet_view.showGridLines = False
-
-    dashboard.sheet_view.zoomScale = 90
-
-    dashboard.merge_cells("A1:D2")
-
-    format_title(
-        dashboard["A1"],
-        "MON INVENTAIRE",
+    resume["A1"].fill = PatternFill(
+        fill_type="solid",
+        fgColor=COULEUR_TITRE,
     )
 
-    dashboard.row_dimensions[1].height = 28
+    resume.column_dimensions["A"].width = 23
+    resume.column_dimensions["B"].width = 19
+    resume.column_dimensions["C"].width = 14
 
-    # ----------------------------------------------
-    # LARGEURS
-    # ----------------------------------------------
-
-    dashboard_widths = {
-        "A": 23,
-        "B": 18,
-        "C": 17,
-        "D": 17,
-        "E": 16,
-        "F": 16,
-    }
-
-    for column, width in dashboard_widths.items():
-
-        dashboard.column_dimensions[
-            column
-        ].width = width
-
-    # ----------------------------------------------
-    # INDICATEURS
-    # ----------------------------------------------
-
-    metrics = [
-
+    indicateurs = [
         (
             "Objets saisis",
             "=COUNTA('Saisie mobile'!A6:A205)",
         ),
-
         (
             "Quantite totale",
             "=SUM('Saisie mobile'!C6:C205)",
         ),
-
         (
             "Valeur CHF",
             "=SUM('Saisie mobile'!E6:E205)",
         ),
-
         (
             "Alertes",
-            '=COUNTIF('
-            "'Saisie mobile'!K6:K205,"
-            '"A completer")'
-            '+COUNTIF('
-            "'Saisie mobile'!K6:K205,"
-            '"Reparation")'
-            '+COUNTIF('
-            "'Saisie mobile'!K6:K205,"
-            '"Remplacement")',
+            (
+                '=COUNTIF('
+                "'Saisie mobile'!K6:K205,"
+                '"A completer")'
+                '+COUNTIF('
+                "'Saisie mobile'!K6:K205,"
+                '"Reparation")'
+                '+COUNTIF('
+                "'Saisie mobile'!K6:K205,"
+                '"Remplacement")'
+            ),
         ),
-
     ]
 
-    for row, (label, formula) in enumerate(
-        metrics,
+    for ligne, (nom, formule) in enumerate(
+        indicateurs,
         start=4,
     ):
 
-        dashboard.cell(
-            row=row,
+        resume.cell(
+            row=ligne,
             column=1,
-            value=label,
+            value=nom,
         )
 
-        dashboard.cell(
-            row=row,
+        resume.cell(
+            row=ligne,
             column=2,
-            value=formula,
+            value=formule,
         )
 
-        dashboard.cell(
-            row=row,
+        resume.cell(
+            row=ligne,
             column=1,
         ).font = Font(
             bold=True,
-            color=NAVY,
             size=12,
         )
 
-        dashboard.cell(
-            row=row,
+        resume.cell(
+            row=ligne,
             column=2,
         ).font = Font(
             bold=True,
-            color=TEAL,
             size=15,
+            color=COULEUR_ENTETE,
         )
 
-    dashboard["B6"].number_format = (
+        resume.row_dimensions[
+            ligne
+        ].height = 28
+
+    resume["B6"].number_format = (
         '#,##0.00 "CHF"'
     )
 
-    # ==================================================
-    # VALEUR PAR CATEGORIE
-    # ==================================================
+    # ======================================
+    # CATEGORIES
+    # ======================================
 
-    format_header(
-        dashboard["A10"],
-        "Categorie",
-    )
+    resume["A10"] = "Categorie"
+    resume["B10"] = "Valeur CHF"
 
-    format_header(
-        dashboard["B10"],
-        "Valeur CHF",
-    )
+    for cellule in ("A10", "B10"):
 
-    for row, category in enumerate(
+        resume[cellule].fill = PatternFill(
+            fill_type="solid",
+            fgColor=COULEUR_ENTETE,
+        )
+
+        resume[cellule].font = Font(
+            bold=True,
+            color="FFFFFF",
+        )
+
+    for ligne, categorie in enumerate(
         CATEGORIES,
         start=11,
     ):
 
-        dashboard.cell(
-            row=row,
+        resume.cell(
+            row=ligne,
             column=1,
-            value=category,
+            value=categorie,
         )
 
-        formula = (
-            "=SUMIF("
-            "'Saisie mobile'!F$6:F$205,"
-            f"A{row},"
-            "'Saisie mobile'!E$6:E$205)"
-        )
-
-        dashboard.cell(
-            row=row,
+        resume.cell(
+            row=ligne,
             column=2,
-            value=formula,
+            value=(
+                "=SUMIF("
+                "'Saisie mobile'!F$6:F$205,"
+                f"A{ligne},"
+                "'Saisie mobile'!E$6:E$205)"
+            ),
         )
 
-        dashboard.cell(
-            row=row,
+        resume.cell(
+            row=ligne,
             column=2,
         ).number_format = '#,##0.00 "CHF"'
 
-    # ==================================================
-    # GRAPHIQUE
-    # ==================================================
+    # ======================================
+    # GRAPHIQUE COMPACT
+    # ======================================
 
-    chart = BarChart()
+    graphique = BarChart()
 
-    chart.type = "bar"
+    graphique.type = "bar"
+    graphique.title = None
+    graphique.legend = None
 
-    chart.title = "Valeur par categorie"
+    graphique.width = 10
+    graphique.height = 5
 
-    chart.width = 15
-    chart.height = 8
-
-    data = Reference(
-        dashboard,
+    donnees = Reference(
+        resume,
         min_col=2,
         min_row=10,
         max_row=18,
     )
 
     categories = Reference(
-        dashboard,
+        resume,
         min_col=1,
         min_row=11,
         max_row=18,
     )
 
-    chart.add_data(
-        data,
+    graphique.add_data(
+        donnees,
         titles_from_data=True,
     )
 
-    chart.set_categories(categories)
-
-    dashboard.add_chart(
-        chart,
-        "A21",
+    graphique.set_categories(
+        categories
     )
 
-    # ==================================================
+    resume["A20"] = (
+        "REPARTITION PAR CATEGORIE"
+    )
+
+    resume.add_chart(
+        graphique,
+        "A22",
+    )
+
+    # ======================================
     # GUIDE MOBILE
-    # ==================================================
+    # ======================================
 
-    guide = wb.create_sheet("Guide")
+    guide.column_dimensions["A"].width = 67
 
-    guide.sheet_view.showGridLines = False
+    guide["A1"] = "GUIDE MOBILE"
 
-    guide.column_dimensions["A"].width = 85
-
-    format_title(
-        guide["A1"],
-        "GUIDE MOBILE",
+    guide["A1"].font = Font(
+        size=17,
+        bold=True,
+        color=COULEUR_TITRE,
     )
 
     instructions = [
-
-        "1. Ouvrez Saisie mobile.",
-
-        "2. Les 5 premieres colonnes sont prioritaires.",
-
-        "3. Saisissez objet, piece, quantite et prix.",
-
+        "1. Ouvrir Saisie mobile.",
+        "2. Remplir les cellules bleues.",
+        "3. Indiquer objet, piece, quantite et prix.",
         "4. Le total se calcule automatiquement.",
-
-        "5. Faites defiler vers la droite pour les details.",
-
-        "6. Consultez Resume mobile pour les indicateurs.",
-
-        "7. Les cellules bleues sont a completer.",
-
-        "8. Les calculs sont affiches en noir.",
-
-        "9. Conservez vos inventaires personnels en prive.",
-
-        "10. Testez ce brouillon avant toute vente.",
-
+        "5. Defiler vers la droite pour les details.",
+        "6. Les alertes orange signalent un probleme.",
+        "7. Consulter Resume mobile.",
+        "8. Tester le produit avant commercialisation.",
     ]
 
-    for row, text in enumerate(
+    for ligne, texte in enumerate(
         instructions,
         start=3,
     ):
 
         guide.cell(
-            row=row,
+            row=ligne,
             column=1,
-            value=text,
+            value=texte,
         )
 
-        guide.row_dimensions[row].height = 25
+        guide.row_dimensions[
+            ligne
+        ].height = 30
 
-    # ----------------------------------------------
-    # RECALCUL
-    # ----------------------------------------------
+    # ======================================
+    # ENREGISTREMENT
+    # ======================================
 
     wb.calculation.fullCalcOnLoad = True
 
-    # ----------------------------------------------
-    # ENREGISTREMENT
-    # ----------------------------------------------
-
-    wb.save(file_path)
+    wb.save(chemin)
 
 
-# ==================================================
+# ==========================================
 # PROGRAMME PRINCIPAL
-# ==================================================
+# ==========================================
 
 def main():
 
     print("=" * 50)
-
     print(VERSION)
-
-    print("Budget : 0 CHF")
-
-    print("Optimisation mobile")
-
+    print("Demarrage de la production")
     print("=" * 50)
 
-    folder = Path(PRODUCT_FOLDER)
-
-    folder.mkdir(
-        exist_ok=True
+    DOSSIER.mkdir(
+        parents=True,
+        exist_ok=True,
     )
 
-    product_path = folder / PRODUCT_NAME
+    chemin = DOSSIER / FICHIER
 
-    if not product_path.exists():
+    # Création du fichier V3.2
 
-        create_workbook(product_path)
+    if not chemin.exists():
 
-    # ----------------------------------------------
+        creer_excel(chemin)
+
+        print("Nouveau fichier cree :", chemin)
+
+    else:
+
+        print("Fichier deja present :", chemin)
+
+    # ======================================
     # FICHE COMMERCIALE
-    # ----------------------------------------------
+    # ======================================
 
-    card_path = folder / (
-        "inventaire-maison-pro-mobile-fiche.md"
+    fiche = DOSSIER / (
+        "inventaire-maison-pro-mobile-v32-fiche.md"
     )
 
-    if not card_path.exists():
+    if not fiche.exists():
 
-        content = """# Inventaire Maison PRO Mobile
+        fiche.write_text(
+            """# Inventaire Maison PRO Mobile V3.2
 
 ## Description
 
-Classeur Excel adapte au telephone.
+Modele Excel adapte aux telephones.
 
 ## Fonctionnalites
 
-- Saisie mobile simplifiee
 - 200 lignes
 - Calculs automatiques
 - Listes deroulantes
 - Alertes
 - Tableau de bord
-- Graphique
-- Guide utilisateur
+- Graphique compact
+- Guide mobile
 
 ## Statut
 
 Brouillon non publie.
 
-Prix et demande non verifies.
-
 Aucune vente automatique.
-"""
-
-        card_path.write_text(
-            content,
+""",
             encoding="utf-8",
         )
 
-    # ----------------------------------------------
+    # ======================================
     # CATALOGUE
-    # ----------------------------------------------
+    # ======================================
 
-    today = datetime.now(
+    date = datetime.now(
         timezone.utc
     ).date()
 
-    lines = [
-
-        "# MONEY AI BUSINESS V3.1 - Catalogue",
-
+    lignes = [
+        "# MONEY AI BUSINESS V3.2",
         "",
-
-        "Mise a jour : "
-        + today.isoformat(),
-
+        "Mise a jour : " + date.isoformat(),
         "",
-
-        "Brouillons non publies.",
-
-        "Aucune vente effectuee.",
-
+        "Produits en preparation.",
+        "Aucune vente automatique.",
         "",
-
     ]
 
-    for file in sorted(
-        folder.glob("*-fiche.md")
+    for fichier in sorted(
+        DOSSIER.glob("*-fiche.md")
     ):
 
-        lines.append(
-            "- ["
-            + file.stem
-            + "](produits/"
-            + file.name
-            + ")"
+        lignes.append(
+            f"- [{fichier.stem}]"
+            f"(produits/{fichier.name})"
         )
 
     Path("catalogue.md").write_text(
-        "\n".join(lines) + "\n",
+        "\n".join(lignes) + "\n",
         encoding="utf-8",
     )
 
-    print(
-        "Classeur mobile prepare :",
-        product_path,
-    )
-
-    print(
-        "Catalogue mis a jour."
-    )
-
-    print(
-        "Aucune transaction effectuee."
-    )
+    print("Catalogue actualise")
+    print("Production terminee")
 
 
 if __name__ == "__main__":
-
     main()
