@@ -1,7 +1,7 @@
 "use strict";
 
 // MONEY AI BUSINESS ULTIMATE
-// Application et synchronisation Firebase
+// Firebase + Administration + Espace client
 
 const $ = id => document.getElementById(id);
 
@@ -19,45 +19,53 @@ const statuses = [
 ];
 
 const defaults = [
-  ["Inventaire Maison PRO Mobile V3.2", "Maison", 19.90],
-  ["Planning chauffeurs poids lourds", "Transport", 29.90],
-  ["Suivi entretien flotte", "Transport", 29.90],
-  ["Calculateur coûts de transport", "Transport", 39.90],
-  ["Budget familial Excel", "Maison", 14.90],
-  ["Planning de tournées", "Transport", 34.90],
-  ["Suivi carburant flotte", "Transport", 24.90],
-  ["Tableau de suivi factures", "Gestion", 19.90]
-].map((p, i) => ({
-  id: i + 1,
-  nom: p[0],
-  categorie: p[1],
-  prix: p[2],
-  statut: i === 0 ? "Brouillon" : "Idée"
+  ["Inventaire Maison PRO Mobile V3.2","Maison",19.90],
+  ["Planning chauffeurs poids lourds","Transport",29.90],
+  ["Suivi entretien flotte","Transport",29.90],
+  ["Calculateur coûts de transport","Transport",39.90],
+  ["Budget familial Excel","Maison",14.90],
+  ["Planning de tournées","Transport",34.90],
+  ["Suivi carburant flotte","Transport",24.90],
+  ["Tableau de suivi factures","Gestion",19.90]
+].map((p,i) => ({
+  id:i+1,
+  nom:p[0],
+  categorie:p[1],
+  prix:p[2],
+  statut:i===0?"Brouillon":"Idée"
 }));
 
 let state = {
-  products: defaults,
-  sales: []
+  products:defaults,
+  sales:[]
 };
-
-let admin = false;
-let ready = false;
 
 let auth = null;
 let db = null;
-let currentUser = null;
-let reference = null;
-let unsubscribe = null;
+let firebase = null;
 
-let saveTimer = null;
+let currentUser = null;
+let admin = false;
+let ready = false;
+
+let adminRef = null;
+let clientRef = null;
+
+let adminListener = null;
+let clientListener = null;
+
+let timer = null;
 let session = 0;
 let revision = 0;
 let writing = false;
 let dirty = false;
-let setDocFunction = null;
 
 function status(text) {
   $("cloudStatus").textContent = text;
+}
+
+function clientStatus(text) {
+  $("clientStatus").textContent = text;
 }
 
 function errorText(error) {
@@ -75,8 +83,6 @@ function valid(data) {
     data &&
     Array.isArray(data.products) &&
     Array.isArray(data.sales) &&
-    data.products.length <= 5000 &&
-    data.sales.length <= 100000 &&
     data.products.every(p =>
       p &&
       typeof p.nom === "string" &&
@@ -91,25 +97,34 @@ function valid(data) {
       typeof s.commande === "string" &&
       typeof s.produit === "string" &&
       Number.isFinite(s.montant) &&
-      ["CHF", "EUR", "USD"].includes(s.devise)
+      ["CHF","EUR","USD"].includes(s.devise)
     )
   );
 }
 
-function escapeHTML(value) {
-  return String(value).replace(
-    /[&<>"']/g,
-    character => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    })[character]
+function validProfile(p) {
+  return !!(
+    p &&
+    typeof p.displayName === "string" &&
+    p.displayName.length <= 80 &&
+    ["fr","en","de","es"].includes(p.language)
   );
 }
 
-// CONTROLE ADMINISTRATEUR
+function esc(value) {
+  return String(value).replace(
+    /[&<>"']/g,
+    c => ({
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#39;"
+    })[c]
+  );
+}
+
+// ADMINISTRATION
 
 function setAdmin(value) {
   admin = Boolean(value);
@@ -132,7 +147,52 @@ function setAdmin(value) {
   render();
 }
 
-// AFFICHAGE DES PRODUITS
+// ESPACE CLIENT
+
+function setClient(value) {
+  const allowed = Boolean(value);
+
+  $("clientNav").hidden = !allowed;
+
+  $("client").hidden = !allowed;
+
+  $("client").classList.toggle(
+    "client-allowed",
+    allowed
+  );
+
+  if (!allowed && location.hash === "#client") {
+    location.hash = "#account";
+  }
+}
+
+function showProfile(profile) {
+  if (!validProfile(profile)) {
+    clientStatus("❌ Profil invalide.");
+    return;
+  }
+
+  $("clientName").value = profile.displayName;
+  $("clientLanguage").value = profile.language;
+
+  clientStatus("✅ Profil synchronisé.");
+}
+
+function resetClient() {
+  clientRef = null;
+
+  if (clientListener) {
+    clientListener();
+    clientListener = null;
+  }
+
+  $("clientName").value = "";
+  $("clientLanguage").value = "fr";
+
+  setClient(false);
+}
+
+// AFFICHAGE
 
 function render() {
   const body = $("products");
@@ -141,19 +201,20 @@ function render() {
   body.replaceChildren();
   store.replaceChildren();
 
-  const visibleProducts = admin
+  const visible = admin
     ? state.products
     : defaults;
 
-  visibleProducts.forEach(product => {
+  visible.forEach(p => {
     const card = document.createElement("article");
+
     card.className = "card";
 
     card.innerHTML = `
-      <h3>${escapeHTML(product.nom)}</h3>
-      <p>${escapeHTML(product.categorie)}</p>
+      <h3>${esc(p.nom)}</h3>
+      <p>${esc(p.categorie)}</p>
       <p class="price">
-        ${Number(product.prix).toFixed(2)} CHF
+        ${Number(p.prix).toFixed(2)} CHF
       </p>
       <button disabled>
         Achat bientôt disponible
@@ -167,9 +228,9 @@ function render() {
     const row = document.createElement("tr");
 
     row.innerHTML = `
-      <td>${escapeHTML(product.nom)}</td>
-      <td>${escapeHTML(product.categorie)}</td>
-      <td>${Number(product.prix).toFixed(2)}</td>
+      <td>${esc(p.nom)}</td>
+      <td>${esc(p.categorie)}</td>
+      <td>${Number(p.prix).toFixed(2)}</td>
       <td><select></select></td>
       <td>
         <button type="button">Retirer</button>
@@ -178,32 +239,32 @@ function render() {
 
     const select = row.querySelector("select");
 
-    statuses.forEach(value => {
+    statuses.forEach(s => {
       const option = document.createElement("option");
 
-      option.value = value;
-      option.textContent = value;
-      option.selected = product.statut === value;
+      option.value = s;
+      option.textContent = s;
+      option.selected = p.statut === s;
 
       select.appendChild(option);
     });
 
     select.disabled = !ready;
 
-    select.addEventListener("change", () => {
+    select.onchange = () => {
       if (!admin || !ready) return;
 
-      product.statut = select.value;
+      p.statut = select.value;
 
       save();
       render();
-    });
+    };
 
-    const removeButton = row.querySelector("button");
+    const remove = row.querySelector("button");
 
-    removeButton.disabled = !ready;
+    remove.disabled = !ready;
 
-    removeButton.addEventListener("click", () => {
+    remove.onclick = () => {
       if (!admin || !ready) return;
 
       if (!confirm("Retirer ce produit ?")) {
@@ -211,12 +272,12 @@ function render() {
       }
 
       state.products = state.products.filter(
-        item => item !== product
+        x => x !== p
       );
 
       save();
       render();
-    });
+    };
 
     body.appendChild(row);
   });
@@ -238,18 +299,18 @@ function render() {
   $("revenue").textContent = admin
     ? state.sales
         .filter(s => s.devise === "CHF")
-        .reduce((total, s) => total + s.montant, 0)
+        .reduce((a,s) => a+s.montant,0)
         .toFixed(2)
     : "0.00";
 
   document.querySelectorAll(
-    "#dashboard input, #dashboard button"
-  ).forEach(element => {
-    element.disabled = !admin || !ready;
+    "#dashboard input,#dashboard button"
+  ).forEach(el => {
+    el.disabled = !admin || !ready;
   });
 }
 
-// SAUVEGARDE LOCALE
+// SAUVEGARDE
 
 function persist() {
   if (!admin) return;
@@ -259,13 +320,11 @@ function persist() {
       KEY,
       JSON.stringify(state)
     );
-  } catch (error) {
+  } catch(error) {
     $("notice").textContent =
       "Stockage local indisponible.";
   }
 }
-
-// SAUVEGARDE FIRESTORE
 
 function save() {
   if (!admin || !ready) return;
@@ -275,25 +334,19 @@ function save() {
 
   persist();
 
-  clearTimeout(saveTimer);
+  clearTimeout(timer);
 
-  saveTimer = setTimeout(
-    flush,
-    900
-  );
+  timer = setTimeout(flush,900);
 }
 
 async function flush() {
   if (
     !admin ||
     !ready ||
-    !reference ||
+    !adminRef ||
     !currentUser ||
-    !setDocFunction ||
     writing
-  ) {
-    return;
-  }
+  ) return;
 
   const activeSession = session;
 
@@ -311,20 +364,18 @@ async function flush() {
 
       status("⏳ Enregistrement Firestore...");
 
-      await setDocFunction(
-        reference,
+      await firebase.setDoc(
+        adminRef,
         copy
       );
 
-      if (activeSession !== session) {
-        return;
-      }
+      if (activeSession !== session) return;
 
       if (currentRevision === revision) {
         status("✅ Modifications synchronisées");
       }
     }
-  } catch (error) {
+  } catch(error) {
     dirty = true;
     showError(error);
   } finally {
@@ -334,133 +385,113 @@ async function flush() {
 
 // TELECHARGEMENT
 
-function download(name, text, type) {
-  const blob = new Blob(
-    [text],
-    { type }
-  );
+function download(name,text,type) {
+  const blob = new Blob([text],{type});
 
   const url = URL.createObjectURL(blob);
 
-  const link = document.createElement("a");
+  const a = document.createElement("a");
 
-  link.href = url;
-  link.download = name;
+  a.href = url;
+  a.download = name;
 
-  document.body.appendChild(link);
+  document.body.appendChild(a);
 
-  link.click();
-  link.remove();
+  a.click();
+  a.remove();
 
   setTimeout(() => {
     URL.revokeObjectURL(url);
-  }, 2000);
+  },2000);
 }
 
-// AJOUTER UN PRODUIT
+// AJOUT PRODUIT
 
-$("addProduct").addEventListener(
-  "submit",
-  event => {
-    event.preventDefault();
+$("addProduct").onsubmit = e => {
+  e.preventDefault();
 
-    if (!admin || !ready) return;
+  if (!admin || !ready) return;
 
-    const nom = $("productName").value.trim();
+  const nom = $("productName").value.trim();
+  const categorie = $("productCategory").value.trim();
+  const prix = Number($("productPrice").value);
 
-    const categorie =
-      $("productCategory").value.trim();
+  if (
+    !nom ||
+    !categorie ||
+    !Number.isFinite(prix) ||
+    prix < 0 ||
+    prix > 100000
+  ) return;
 
-    const prix = Number(
-      $("productPrice").value
-    );
+  state.products.push({
+    id:Date.now(),
+    nom,
+    categorie,
+    prix,
+    statut:"Idée"
+  });
 
-    if (
-      !nom ||
-      !categorie ||
-      !Number.isFinite(prix) ||
-      prix < 0 ||
-      prix > 100000
-    ) {
-      return;
-    }
+  save();
+  render();
 
-    state.products.push({
-      id: Date.now(),
-      nom,
-      categorie,
-      prix,
-      statut: "Idée"
-    });
-
-    save();
-    render();
-
-    event.target.reset();
-  }
-);
+  e.target.reset();
+};
 
 // SAUVEGARDE JSON
 
-$("backup").addEventListener("click", () => {
+$("backup").onclick = () => {
   if (!admin || !ready) return;
 
   download(
     "sauvegarde_ultimate.json",
-    JSON.stringify(state, null, 2),
+    JSON.stringify(state,null,2),
     "application/json"
   );
-});
+};
 
 // RESTAURATION JSON
 
-$("restore").addEventListener(
-  "change",
-  async event => {
-    const file = event.target.files[0];
+$("restore").onchange = async e => {
+  const file = e.target.files[0];
 
-    if (!admin || !ready || !file) return;
+  if (!admin || !ready || !file) return;
 
-    try {
-      if (file.size > 2000000) {
-        throw Error("Maximum 2 Mo");
-      }
-
-      const data = JSON.parse(
-        await file.text()
-      );
-
-      if (!valid(data)) {
-        throw Error("Sauvegarde invalide");
-      }
-
-      if (!confirm(
-        "Remplacer les données actuelles ?"
-      )) {
-        return;
-      }
-
-      state = data;
-
-      save();
-      render();
-
-      $("notice").textContent =
-        "Sauvegarde restaurée.";
-    } catch (error) {
-      $("notice").textContent =
-        error.message;
-    } finally {
-      event.target.value = "";
+  try {
+    if (file.size > 2000000) {
+      throw Error("Maximum 2 Mo");
     }
-  }
-);
 
-// LECTURE CSV
+    const data = JSON.parse(
+      await file.text()
+    );
+
+    if (!valid(data)) {
+      throw Error("Sauvegarde invalide");
+    }
+
+    if (!confirm(
+      "Remplacer les données actuelles ?"
+    )) return;
+
+    state = data;
+
+    save();
+    render();
+
+    $("notice").textContent =
+      "Sauvegarde restaurée.";
+  } catch(error) {
+    $("notice").textContent = error.message;
+  }
+
+  e.target.value = "";
+};
+
+// IMPORT CSV
 
 function parseCSV(text) {
-  const clean = text.replace(/^\uFEFF/, "");
-
+  const clean = text.replace(/^\uFEFF/,"");
   const first = clean.split(/\r?\n/)[0];
 
   const delimiter = first.includes(";")
@@ -473,59 +504,45 @@ function parseCSV(text) {
   let field = "";
   let quoted = false;
 
-  for (let i = 0; i < clean.length; i++) {
-    const character = clean[i];
+  for (let i=0;i<clean.length;i++) {
+    const c = clean[i];
 
-    if (character === '"') {
-      if (
-        quoted &&
-        clean[i + 1] === '"'
-      ) {
+    if (c === '"') {
+      if (quoted && clean[i+1] === '"') {
         field += '"';
         i++;
       } else {
         quoted = !quoted;
       }
-    } else if (
-      !quoted &&
-      character === delimiter
-    ) {
+    } else if (!quoted && c === delimiter) {
       row.push(field);
       field = "";
     } else if (
       !quoted &&
-      (
-        character === "\n" ||
-        character === "\r"
-      )
+      (c === "\n" || c === "\r")
     ) {
-      if (
-        character === "\r" &&
-        clean[i + 1] === "\n"
-      ) {
+      if (c === "\r" && clean[i+1] === "\n") {
         i++;
       }
 
       row.push(field);
       field = "";
 
-      if (row.some(value => value.trim())) {
+      if (row.some(x => x.trim())) {
         rows.push(row);
       }
 
       row = [];
     } else {
-      field += character;
+      field += c;
     }
   }
 
-  if (quoted) {
-    throw Error("CSV invalide");
-  }
+  if (quoted) throw Error("CSV invalide");
 
   row.push(field);
 
-  if (row.some(value => value.trim())) {
+  if (row.some(x => x.trim())) {
     rows.push(row);
   }
 
@@ -534,180 +551,182 @@ function parseCSV(text) {
   }
 
   const columns = rows.shift().map(
-    value => value.trim().toLowerCase()
+    x => x.trim().toLowerCase()
   );
 
-  for (const column of [
-    "date",
-    "produit",
-    "montant",
-    "devise",
-    "commande"
+  for (const c of [
+    "date","produit","montant",
+    "devise","commande"
   ]) {
-    if (!columns.includes(column)) {
-      throw Error(
-        "Colonne manquante : " + column
-      );
+    if (!columns.includes(c)) {
+      throw Error("Colonne manquante : "+c);
     }
   }
 
   return rows.map(values => {
-    const sale = {};
+    const s = {};
 
-    columns.forEach((column, i) => {
-      sale[column] =
-        (values[i] || "").trim();
+    columns.forEach((c,i) => {
+      s[c] = (values[i] || "").trim();
     });
 
-    sale.montant = Number(
-      sale.montant.replace(",", ".")
+    s.montant = Number(
+      s.montant.replace(",",".")
     );
 
-    return sale;
-  }).filter(sale =>
-    Number.isFinite(sale.montant) &&
-    Math.abs(sale.montant) <= 10000000 &&
-    sale.commande &&
-    sale.produit &&
-    /^\d{4}-\d{2}-\d{2}$/.test(sale.date) &&
-    ["CHF", "EUR", "USD"].includes(sale.devise)
+    return s;
+  }).filter(s =>
+    Number.isFinite(s.montant) &&
+    Math.abs(s.montant) <= 10000000 &&
+    s.commande &&
+    s.produit &&
+    /^\d{4}-\d{2}-\d{2}$/.test(s.date) &&
+    ["CHF","EUR","USD"].includes(s.devise)
   );
 }
 
-// IMPORTATION CSV
+$("csvFile").onchange = async e => {
+  const file = e.target.files[0];
 
-$("csvFile").addEventListener(
-  "change",
-  async event => {
-    const file = event.target.files[0];
+  if (!admin || !ready || !file) return;
 
-    if (!admin || !ready || !file) return;
-
-    try {
-      if (file.size > 2000000) {
-        throw Error("Maximum 2 Mo");
-      }
-
-      const rows = parseCSV(
-        await file.text()
-      );
-
-      const seen = new Set(
-        state.sales.map(s => s.commande)
-      );
-
-      let count = 0;
-
-      for (const sale of rows) {
-        if (!seen.has(sale.commande)) {
-          state.sales.push(sale);
-          seen.add(sale.commande);
-          count++;
-        }
-      }
-
-      save();
-      render();
-
-      $("notice").textContent =
-        count + " vente(s) importée(s).";
-    } catch (error) {
-      $("notice").textContent =
-        error.message;
-    } finally {
-      event.target.value = "";
+  try {
+    if (file.size > 2000000) {
+      throw Error("Maximum 2 Mo");
     }
+
+    const rows = parseCSV(
+      await file.text()
+    );
+
+    const seen = new Set(
+      state.sales.map(s => s.commande)
+    );
+
+    let count = 0;
+
+    for (const s of rows) {
+      if (!seen.has(s.commande)) {
+        state.sales.push(s);
+        seen.add(s.commande);
+        count++;
+      }
+    }
+
+    save();
+    render();
+
+    $("notice").textContent =
+      count+" vente(s) importée(s).";
+  } catch(error) {
+    $("notice").textContent = error.message;
   }
-);
 
-// EXPORTATION CSV
+  e.target.value = "";
+};
 
-$("exportCSV").addEventListener(
-  "click",
-  () => {
-    if (!admin || !ready) return;
+// EXPORT CSV
 
-    const quote = value =>
-      '"' +
-      String(value).replace(/"/g, '""') +
-      '"';
+$("exportCSV").onclick = () => {
+  if (!admin || !ready) return;
 
-    const rows = [
-      [
-        "Date",
-        "Commande",
-        "Produit",
-        "Montant",
-        "Devise"
-      ],
-      ...state.sales.map(s => [
-        s.date,
-        s.commande,
-        s.produit,
-        s.montant,
-        s.devise
-      ])
-    ];
+  const q = v =>
+    '"' + String(v).replace(/"/g,'""') + '"';
 
-    download(
-      "ventes_ultimate.csv",
-      "\uFEFF" +
-      rows.map(
-        row => row.map(quote).join(";")
-      ).join("\r\n"),
-      "text/csv;charset=utf-8"
+  const rows = [
+    ["Date","Commande","Produit","Montant","Devise"],
+    ...state.sales.map(s => [
+      s.date,s.commande,s.produit,
+      s.montant,s.devise
+    ])
+  ];
+
+  download(
+    "ventes_ultimate.csv",
+    "\uFEFF" +
+    rows.map(
+      r => r.map(q).join(";")
+    ).join("\r\n"),
+    "text/csv;charset=utf-8"
+  );
+};
+
+// PROFIL CLIENT
+
+$("clientProfileForm").onsubmit = async e => {
+  e.preventDefault();
+
+  if (!currentUser || !clientRef) return;
+
+  const profile = {
+    displayName:$("clientName").value.trim(),
+    language:$("clientLanguage").value
+  };
+
+  if (
+    !profile.displayName ||
+    !validProfile(profile)
+  ) {
+    clientStatus("❌ Profil invalide.");
+    return;
+  }
+
+  const activeSession = session;
+
+  try {
+    clientStatus("⏳ Enregistrement...");
+
+    await firebase.setDoc(
+      clientRef,
+      profile
+    );
+
+    if (activeSession !== session) return;
+
+    clientStatus("✅ Profil enregistré et synchronisé.");
+  } catch(error) {
+    clientStatus(
+      "❌ Erreur : " + errorText(error)
     );
   }
-);
+};
 
 // TRADUCTIONS
 
 const translations = {
-  fr: [
+  fr:[
     "Solutions digitales et agents IA pour le monde entier",
     "Développez votre activité avec l'intelligence artificielle"
   ],
-
-  en: [
+  en:[
     "Digital solutions and AI agents worldwide",
     "Grow your business with artificial intelligence"
   ],
-
-  de: [
+  de:[
     "Digitale Lösungen und KI-Agenten weltweit",
     "Entwickeln Sie Ihr Geschäft mit KI"
   ],
-
-  es: [
+  es:[
     "Soluciones digitales y agentes de IA para todo el mundo",
     "Impulse su negocio con inteligencia artificial"
   ]
 };
 
-$("language").addEventListener(
-  "change",
-  event => {
-    const language = event.target.value;
-    const translation = translations[language];
+$("language").onchange = e => {
+  const t = translations[e.target.value];
 
-    $("subtitle").textContent =
-      translation[0];
+  $("subtitle").textContent = t[0];
+  $("heroTitle").textContent = t[1];
 
-    $("heroTitle").textContent =
-      translation[1];
+  document.documentElement.lang =
+    e.target.value;
+};
 
-    document.documentElement.lang =
-      language;
-  }
-);
-
-// INITIALISATION FIREBASE
+// FIREBASE
 
 async function startFirebase() {
   try {
-    status(
-      "⏳ Chargement des bibliothèques Firebase..."
-    );
+    status("⏳ Chargement Firebase...");
 
     const base =
       "https://www.gstatic.com/firebasejs/13.5.1/";
@@ -717,29 +736,23 @@ async function startFirebase() {
       authModule,
       firestoreModule
     ] = await Promise.all([
-      import(base + "firebase-app.js"),
-      import(base + "firebase-auth.js"),
-      import(base + "firebase-firestore.js")
+      import(base+"firebase-app.js"),
+      import(base+"firebase-auth.js"),
+      import(base+"firebase-firestore.js")
     ]);
 
+    firebase = {
+      ...authModule,
+      ...firestoreModule
+    };
+
     const firebaseConfig = {
-      apiKey:
-        "AIzaSyDrmbCEaGjchOoP2awofEEJjzCJgiGhsYA",
-
-      authDomain:
-        "money-ai-business.firebaseapp.com",
-
-      projectId:
-        "money-ai-business",
-
-      storageBucket:
-        "money-ai-business.firebasestorage.app",
-
-      messagingSenderId:
-        "1041347682051",
-
-      appId:
-        "1:1041347682051:web:13e84c51af596f02bb1336"
+      apiKey:"AIzaSyDrmbCEaGjchOoP2awofEEJjzCJgiGhsYA",
+      authDomain:"money-ai-business.firebaseapp.com",
+      projectId:"money-ai-business",
+      storageBucket:"money-ai-business.firebasestorage.app",
+      messagingSenderId:"1041347682051",
+      appId:"1:1041347682051:web:13e84c51af596f02bb1336"
     };
 
     const app = appModule.initializeApp(
@@ -747,113 +760,105 @@ async function startFirebase() {
     );
 
     auth = authModule.getAuth(app);
-
     db = firestoreModule.getFirestore(app);
-
-    setDocFunction = firestoreModule.setDoc;
 
     $("login").disabled = false;
     $("register").disabled = false;
 
-    status(
-      "✅ Firebase chargé. Vérification du compte..."
-    );
+    status("✅ Firebase chargé.");
 
     // CONNEXION
 
-    $("loginForm").addEventListener(
-      "submit",
-      async event => {
-        event.preventDefault();
+    $("loginForm").onsubmit = async e => {
+      e.preventDefault();
 
-        try {
-          await authModule.signInWithEmailAndPassword(
-            auth,
-            $("email").value.trim(),
-            $("password").value
-          );
+      try {
+        await firebase.signInWithEmailAndPassword(
+          auth,
+          $("email").value.trim(),
+          $("password").value
+        );
 
-          $("password").value = "";
+        $("password").value = "";
 
-          $("authNotice").textContent =
-            "Connexion réussie.";
-        } catch (error) {
-          $("authNotice").textContent =
-            "Erreur : " + errorText(error);
-        }
+        $("authNotice").textContent =
+          "Connexion réussie.";
+      } catch(error) {
+        $("authNotice").textContent =
+          "Erreur : "+errorText(error);
       }
-    );
+    };
 
-    // CREATION DE COMPTE
+    // INSCRIPTION
 
-    $("register").addEventListener(
-      "click",
-      async () => {
-        try {
-          await authModule.createUserWithEmailAndPassword(
-            auth,
-            $("email").value.trim(),
-            $("password").value
-          );
+    $("register").onclick = async () => {
+      try {
+        await firebase.createUserWithEmailAndPassword(
+          auth,
+          $("email").value.trim(),
+          $("password").value
+        );
 
-          $("password").value = "";
+        $("password").value = "";
 
-          $("authNotice").textContent =
-            "Compte créé.";
-        } catch (error) {
-          $("authNotice").textContent =
-            "Erreur : " + errorText(error);
-        }
+        $("authNotice").textContent =
+          "Compte créé.";
+      } catch(error) {
+        $("authNotice").textContent =
+          "Erreur : "+errorText(error);
       }
-    );
+    };
 
     // DECONNEXION
 
-    $("logout").addEventListener(
-      "click",
-      async () => {
-        try {
-          await authModule.signOut(auth);
-        } catch (error) {
-          showError(error);
-        }
+    $("logout").onclick = async () => {
+      try {
+        await firebase.signOut(auth);
+      } catch(error) {
+        showError(error);
       }
-    );
+    };
 
     // ETAT DE CONNEXION
 
-    authModule.onAuthStateChanged(
+    firebase.onAuthStateChanged(
       auth,
       async user => {
         const activeSession = ++session;
 
-        clearTimeout(saveTimer);
+        clearTimeout(timer);
 
-        if (unsubscribe) {
-          unsubscribe();
-          unsubscribe = null;
+        if (adminListener) {
+          adminListener();
+          adminListener = null;
         }
+
+        if (clientListener) {
+          clientListener();
+          clientListener = null;
+        }
+
+        currentUser = user;
+
+        adminRef = null;
+        clientRef = null;
 
         ready = false;
         dirty = false;
         writing = false;
 
-        currentUser = user;
-        reference = null;
-
         state = {
-          products: defaults,
-          sales: []
+          products:defaults,
+          sales:[]
         };
 
         setAdmin(false);
+        setClient(false);
 
         $("logout").disabled = !user;
 
         if (!user) {
-          status(
-            "✅ Firebase prêt. Non connecté."
-          );
+          status("✅ Firebase prêt. Non connecté.");
 
           $("roleStatus").textContent =
             "👤 Non connecté";
@@ -863,26 +868,13 @@ async function startFirebase() {
 
         $("email").value = user.email || "";
 
-        // VERIFICATION ADMINISTRATEUR
+        // ADMINISTRATEUR
 
-        if (user.uid !== ADMIN_UID) {
-          status(
-            "✅ Connecté : " + user.email
-          );
+        if (user.uid === ADMIN_UID) {
+          status("⏳ Lecture administrateur...");
 
-          $("roleStatus").textContent =
-            "👤 Compte client. Administration interdite.";
-
-          return;
-        }
-
-        status(
-          "⏳ Lecture des données Firestore..."
-        );
-
-        try {
-          const documentReference =
-            firestoreModule.doc(
+          try {
+            const ref = firebase.doc(
               db,
               "users",
               user.uid,
@@ -890,76 +882,47 @@ async function startFirebase() {
               "dashboard"
             );
 
-          const snapshot =
-            await firestoreModule.getDoc(
-              documentReference
-            );
+            const snapshot =
+              await firebase.getDoc(ref);
 
-          if (activeSession !== session) {
-            return;
-          }
+            if (activeSession !== session) return;
 
-          // NE PAS ECRASER LES DONNEES EXISTANTES
+            if (!snapshot.exists()) {
+              status(
+                "⚠️ Document administrateur introuvable."
+              );
 
-          if (!snapshot.exists()) {
+              setAdmin(true);
+              return;
+            }
+
+            if (!valid(snapshot.data())) {
+              throw Error("Données invalides.");
+            }
+
+            state = snapshot.data();
+
+            adminRef = ref;
+            ready = true;
+
             setAdmin(true);
+            persist();
 
-            status(
-              "⚠️ Document cloud introuvable. " +
-              "Vérifiez Firestore. " +
-              "Aucune écriture effectuée."
-            );
+            status("✅ Synchronisé : "+user.email);
 
-            return;
-          }
-
-          const data = snapshot.data();
-
-          if (!valid(data)) {
-            throw Error(
-              "Données Firestore invalides."
-            );
-          }
-
-          state = data;
-
-          reference = documentReference;
-          ready = true;
-
-          setAdmin(true);
-          persist();
-
-          status(
-            "✅ Synchronisé : " + user.email
-          );
-
-          // SYNCHRONISATION EN TEMPS REEL
-
-          unsubscribe =
-            firestoreModule.onSnapshot(
-              documentReference,
+            adminListener = firebase.onSnapshot(
+              ref,
               snapshot => {
-                if (activeSession !== session) {
-                  return;
-                }
-
-                if (!snapshot.exists()) {
-                  return;
-                }
-
                 if (
+                  activeSession !== session ||
+                  !snapshot.exists() ||
                   snapshot.metadata.hasPendingWrites ||
                   writing ||
                   dirty
-                ) {
-                  return;
-                }
+                ) return;
 
-                const remoteData =
-                  snapshot.data();
-
-                if (valid(remoteData)) {
-                  state = remoteData;
+                if (valid(snapshot.data())) {
+                  state = snapshot.data();
                   persist();
                   render();
                 }
@@ -967,17 +930,86 @@ async function startFirebase() {
               showError
             );
 
-        } catch (error) {
-          ready = false;
-          setAdmin(false);
-          showError(error);
+          } catch(error) {
+            ready = false;
+            setAdmin(false);
+            showError(error);
+          }
+
+          return;
+        }
+
+        // CLIENT
+
+        status("✅ Connecté : "+user.email);
+
+        $("roleStatus").textContent =
+          "👤 Compte client";
+
+        try {
+          const ref = firebase.doc(
+            db,
+            "clients",
+            user.uid,
+            "profile",
+            "info"
+          );
+
+          const snapshot =
+            await firebase.getDoc(ref);
+
+          if (activeSession !== session) return;
+
+          clientRef = ref;
+
+          if (snapshot.exists()) {
+            if (!validProfile(snapshot.data())) {
+              throw Error("Profil invalide.");
+            }
+
+            showProfile(snapshot.data());
+          } else {
+            $("clientName").value = "";
+            $("clientLanguage").value = "fr";
+
+            clientStatus(
+              "✅ Espace prêt. Complétez votre profil."
+            );
+          }
+
+          setClient(true);
+
+          clientListener = firebase.onSnapshot(
+            ref,
+            snapshot => {
+              if (
+                activeSession !== session ||
+                !snapshot.exists() ||
+                snapshot.metadata.hasPendingWrites
+              ) return;
+
+              showProfile(snapshot.data());
+            },
+            error => {
+              clientStatus(
+                "❌ Synchronisation : "+errorText(error)
+              );
+            }
+          );
+
+        } catch(error) {
+          setClient(false);
+
+          clientStatus(
+            "❌ Espace client : "+errorText(error)
+          );
         }
 
       },
       showError
     );
 
-  } catch (error) {
+  } catch(error) {
     showError(error);
   }
 }
@@ -985,4 +1017,5 @@ async function startFirebase() {
 // DEMARRAGE
 
 render();
+setClient(false);
 startFirebase();
