@@ -1,107 +1,255 @@
+#!/usr/bin/env python3
+# MONEY AI BUSINESS ULTIMATE V3 PRO
+# Python 3.12 - Bibliotheque standard uniquement
+
 import csv
 import json
 import re
+import unicodedata
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
-from datetime import datetime
 from zoneinfo import ZoneInfo
 
 
 # ==========================================
-# MONEY AI BUSINESS ULTIMATE
-# MOTEUR DE RECHERCHE COMMERCIALE
+# CONFIGURATION
 # ==========================================
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE = Path(__file__).resolve().parent.parent
 
-CATALOGUE = BASE_DIR / "catalogue" / "produits.json"
+CATALOGUE = BASE / "catalogue" / "produits.json"
 
-DOSSIER_RAPPORTS = BASE_DIR / "rapports"
+RAPPORTS = BASE / "rapports"
 
-DOSSIER_RAPPORTS.mkdir(
+RAPPORTS.mkdir(
     parents=True,
     exist_ok=True
 )
 
-DATE = datetime.now(
+NOW = datetime.now(
     ZoneInfo("Europe/Zurich")
 )
 
-DATE_RAPPORT = DATE.strftime("%d.%m.%Y")
-HEURE_RAPPORT = DATE.strftime("%H:%M")
+MAX_AGE_DAYS = 30
+MAX_RESULTS = 3
+TIMEOUT = 12
 
 
 # ==========================================
-# SECTEURS AUTORISES
+# SECTEURS COMMERCIAUX
 # ==========================================
+
+# Les prix et couts sont des hypotheses.
+# Ils ne constituent pas des donnees
+# commerciales verifiees.
 
 SECTEURS = [
     {
-        "nom": "Produits numeriques",
-        "recherche": (
-            "digital products templates "
-            "small business market"
+        "nom": "Modeles de gestion pour independants",
+        "query": (
+            "facturation devis micro entreprise "
+            "modele logiciel"
         ),
-        "produit": "Modeles numeriques pratiques",
+        "mots": [
+            "facturation",
+            "devis",
+            "independant",
+            "entreprise",
+            "invoice",
+            "billing",
+            "freelance"
+        ],
+        "offre": (
+            "Pack de devis et factures "
+            "personnalisables"
+        ),
+        "client": (
+            "Independants et microentreprises"
+        ),
         "prix": 19.90,
-        "cout": 0,
-        "difficulte": "Faible"
+        "fixe": 15,
+        "variable": 2,
+        "temps": 6,
+        "action": (
+            "Interroger 5 independants sur "
+            "leur methode de facturation."
+        )
     },
     {
-        "nom": "Intelligence artificielle",
-        "recherche": (
-            "AI automation tools "
-            "small business opportunities"
+        "nom": (
+            "Automatisation IA pour "
+            "petites entreprises"
         ),
-        "produit": "Service d'automatisation IA",
-        "prix": 99.00,
-        "cout": 20,
-        "difficulte": "Moyenne"
+        "query": (
+            "automatisation intelligence "
+            "artificielle PME service client"
+        ),
+        "mots": [
+            "automatisation",
+            "intelligence artificielle",
+            "pme",
+            "service client",
+            "automation",
+            "small business",
+            "workflow",
+            "ai agent"
+        ],
+        "offre": (
+            "Configuration d'un assistant FAQ "
+            "sur documents approuves"
+        ),
+        "client": (
+            "Petites entreprises avec "
+            "demandes repetitives"
+        ),
+        "prix": 149,
+        "fixe": 30,
+        "variable": 20,
+        "temps": 12,
+        "action": (
+            "Faire une demonstration sans "
+            "donnees confidentielles."
+        )
     },
     {
-        "nom": "Applications mobiles",
-        "recherche": (
-            "mobile productivity apps "
-            "small business trends"
+        "nom": "Organisation personnelle numerique",
+        "query": (
+            "application organisation budget "
+            "famille productivite"
         ),
-        "produit": "Application de productivite",
-        "prix": 9.90,
-        "cout": 30,
-        "difficulte": "Elevee"
+        "mots": [
+            "organisation",
+            "budget",
+            "famille",
+            "productivite",
+            "planner",
+            "personal finance",
+            "productivity"
+        ],
+        "offre": (
+            "Kit de budget et planification "
+            "personnelle"
+        ),
+        "client": (
+            "Particuliers souhaitant "
+            "organiser leurs depenses"
+        ),
+        "prix": 14.90,
+        "fixe": 10,
+        "variable": 2,
+        "temps": 5,
+        "action": (
+            "Faire tester le modele a "
+            "5 utilisateurs volontaires."
+        )
     },
     {
-        "nom": "Commerce en ligne",
-        "recherche": (
-            "ecommerce digital products "
-            "online business trends"
+        "nom": "Modeles de contenus pour commerces",
+        "query": (
+            "marketing local petits commerces "
+            "reseaux sociaux contenus"
         ),
-        "produit": "Produit numerique pour boutique",
-        "prix": 24.90,
-        "cout": 10,
-        "difficulte": "Moyenne"
+        "mots": [
+            "marketing",
+            "commerce",
+            "reseaux sociaux",
+            "social media",
+            "local business",
+            "content",
+            "boutique"
+        ],
+        "offre": (
+            "Pack de calendriers de publications "
+            "et visuels modifiables"
+        ),
+        "client": (
+            "Commerces locaux et artisans"
+        ),
+        "prix": 29.90,
+        "fixe": 20,
+        "variable": 4,
+        "temps": 8,
+        "action": (
+            "Demander a 5 commerces quels "
+            "contenus leur manquent."
+        )
     },
     {
-        "nom": "Outils pour PME",
-        "recherche": (
-            "small business spreadsheet "
-            "templates productivity"
+        "nom": "Tableaux de bord simples pour PME",
+        "query": (
+            "tableau de bord excel gestion "
+            "tresorerie petite entreprise"
         ),
-        "produit": "Tableau de bord pour PME",
+        "mots": [
+            "tableau de bord",
+            "excel",
+            "tresorerie",
+            "pme",
+            "dashboard",
+            "cash flow",
+            "spreadsheet"
+        ],
+        "offre": (
+            "Tableau de bord de tresorerie "
+            "sans connexion bancaire"
+        ),
+        "client": (
+            "Petites entreprises sans "
+            "outil de suivi"
+        ),
         "prix": 39.90,
-        "cout": 0,
-        "difficulte": "Faible"
+        "fixe": 10,
+        "variable": 3,
+        "temps": 10,
+        "action": (
+            "Tester les formules sur un "
+            "jeu de donnees fictif."
+        )
+    },
+    {
+        "nom": "Produits educatifs numeriques",
+        "query": (
+            "ressources pedagogiques fiches "
+            "revision produits numeriques"
+        ),
+        "mots": [
+            "education",
+            "pedagogique",
+            "revision",
+            "learning",
+            "study",
+            "teacher",
+            "formation"
+        ],
+        "offre": (
+            "Pack original de fiches "
+            "et exercices pratiques"
+        ),
+        "client": (
+            "Adultes en autoformation"
+        ),
+        "prix": 12.90,
+        "fixe": 10,
+        "variable": 2,
+        "temps": 7,
+        "action": (
+            "Verifier les besoins et "
+            "les droits d'auteur."
+        )
     }
 ]
 
 
 # ==========================================
-# EXCLUSIONS
+# EXCLUSION DU TRANSPORT
 # ==========================================
 
-MOTS_EXCLUS = [
+EXCLUS = [
     "transport",
     "transports",
     "logistique",
@@ -112,19 +260,46 @@ MOTS_EXCLUS = [
     "freight",
     "shipping",
     "livraison",
-    "delivery"
+    "delivery",
+    "camion",
+    "fleet",
+    "supply chain"
 ]
 
 
-def est_exclu(texte):
-    texte = texte.lower()
+def normaliser(texte):
+
+    texte = unicodedata.normalize(
+        "NFKD",
+        str(texte).casefold()
+    )
+
+    return "".join(
+        caractere
+        for caractere in texte
+        if not unicodedata.combining(caractere)
+    )
+
+
+def contient(texte, mot):
+
+    expression = (
+        r"(?<!\w)"
+        + re.escape(normaliser(mot))
+        + r"(?!\w)"
+    )
+
+    return re.search(
+        expression,
+        normaliser(texte)
+    ) is not None
+
+
+def exclu(texte):
 
     return any(
-        re.search(
-            r"\b" + re.escape(mot) + r"\b",
-            texte
-        )
-        for mot in MOTS_EXCLUS
+        contient(texte, mot)
+        for mot in EXCLUS
     )
 
 
@@ -135,34 +310,42 @@ def est_exclu(texte):
 def charger_catalogue():
 
     if not CATALOGUE.exists():
+
         raise FileNotFoundError(
-            "Catalogue introuvable : "
-            + str(CATALOGUE)
+            f"Catalogue manquant : {CATALOGUE}"
         )
 
     with CATALOGUE.open(
-        "r",
         encoding="utf-8"
     ) as fichier:
 
         produits = json.load(fichier)
 
     if not isinstance(produits, list):
+
         raise ValueError(
             "Le catalogue doit contenir une liste"
+        )
+
+    if any(
+        not isinstance(produit, dict)
+        for produit in produits
+    ):
+
+        raise ValueError(
+            "Chaque produit doit etre un objet"
         )
 
     return produits
 
 
 # ==========================================
-# STATISTIQUES
+# STATISTIQUES DU CATALOGUE
 # ==========================================
 
-def analyser_catalogue(produits):
+def statistiques(produits):
 
-    statistiques = {
-        "total": len(produits),
+    resultat = {
         "publies": 0,
         "brouillons": 0,
         "idees": 0,
@@ -171,164 +354,43 @@ def analyser_catalogue(produits):
 
     for produit in produits:
 
-        statut = str(
-            produit.get("statut", "Idée")
-        ).strip().lower()
+        statut = normaliser(
+            produit.get("statut", "idee")
+        )
 
-        if statut in ["publié", "publie"]:
-            statistiques["publies"] += 1
+        if statut == "publie":
+
+            resultat["publies"] += 1
 
         elif statut == "brouillon":
-            statistiques["brouillons"] += 1
 
-        elif statut in ["idée", "idee"]:
-            statistiques["idees"] += 1
+            resultat["brouillons"] += 1
+
+        elif statut == "idee":
+
+            resultat["idees"] += 1
 
         else:
-            statistiques["autres"] += 1
 
-    return statistiques
+            resultat["autres"] += 1
 
+    resultat["total"] = len(produits)
 
-# ==========================================
-# RECHERCHE INTERNET
-# ==========================================
-
-def rechercher_actualites(recherche):
-
-    parametres = urllib.parse.urlencode({
-        "q": recherche,
-        "hl": "fr",
-        "gl": "CH",
-        "ceid": "CH:fr"
-    })
-
-    url = (
-        "https://news.google.com/rss/search?"
-        + parametres
-    )
-
-    requete = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": "Mozilla/5.0"
-        }
-    )
-
-    with urllib.request.urlopen(
-        requete,
-        timeout=20
-    ) as reponse:
-
-        contenu = reponse.read()
-
-    racine = ET.fromstring(contenu)
-
-    resultats = []
-
-    for item in racine.findall(".//item"):
-
-        titre = item.findtext(
-            "title",
-            default=""
-        ).strip()
-
-        lien = item.findtext(
-            "link",
-            default=""
-        ).strip()
-
-        date = item.findtext(
-            "pubDate",
-            default=""
-        ).strip()
-
-        if not titre or not lien:
-            continue
-
-        if est_exclu(titre):
-            continue
-
-        resultats.append({
-            "titre": titre,
-            "lien": lien,
-            "date": date
-        })
-
-        if len(resultats) >= 3:
-            break
-
-    return resultats
+    return resultat
 
 
 # ==========================================
-# ANALYSE COMMERCIALE
-# ==========================================
-
-def analyser_opportunite(secteur, actualites):
-
-    prix = secteur["prix"]
-    cout = secteur["cout"]
-
-    # Hypothese illustrative :
-    # 10 ventes ou prestations par mois.
-    # Les frais variables et taxes ne sont
-    # pas inclus dans ce calcul simplifie.
-
-    ventes_hypothetiques = 10
-
-    chiffre_affaires = (
-        prix * ventes_hypothetiques
-    )
-
-    resultat_illustratif = (
-        chiffre_affaires - cout
-    )
-
-    difficulte = secteur["difficulte"]
-
-    score = 50
-
-    if difficulte == "Faible":
-        score += 20
-
-    elif difficulte == "Moyenne":
-        score += 10
-
-    # Bonus indicatif pour les sources trouvees.
-    # Ce score ne mesure pas la demande reelle.
-    score += min(
-        len(actualites) * 5,
-        15
-    )
-
-    return {
-        "secteur": secteur["nom"],
-        "produit": secteur["produit"],
-        "prix": prix,
-        "cout": cout,
-        "chiffre_affaires": chiffre_affaires,
-        "resultat": resultat_illustratif,
-        "score": score,
-        "difficulte": difficulte,
-        "actualites": actualites
-    }
-
-
-# ==========================================
-# EXPORT CSV
+# EXPORT DU CATALOGUE
 # ==========================================
 
 def exporter_catalogue(produits):
 
-    chemin = (
-        DOSSIER_RAPPORTS / "catalogue.csv"
-    )
+    chemin = RAPPORTS / "catalogue.csv"
 
     with chemin.open(
         "w",
-        newline="",
-        encoding="utf-8-sig"
+        encoding="utf-8-sig",
+        newline=""
     ) as fichier:
 
         writer = csv.writer(
@@ -352,136 +414,415 @@ def exporter_catalogue(produits):
                 produit.get("statut", "")
             ])
 
+    print("Catalogue CSV genere")
+
+
+# ==========================================
+# RECHERCHE INTERNET
+# ==========================================
+
+def rechercher_actualites(secteur):
+
+    recherche = (
+        secteur["query"] + " when:30d"
+    )
+
+    parametres = urllib.parse.urlencode({
+        "q": recherche,
+        "hl": "fr",
+        "gl": "CH",
+        "ceid": "CH:fr"
+    })
+
+    url = (
+        "https://news.google.com/rss/search?"
+        + parametres
+    )
+
+    requete = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0"
+        }
+    )
+
+    with urllib.request.urlopen(
+        requete,
+        timeout=TIMEOUT
+    ) as reponse:
+
+        contenu = reponse.read(1_000_001)
+
+    if len(contenu) > 1_000_000:
+
+        raise ValueError(
+            "Flux RSS trop volumineux"
+        )
+
+    racine = ET.fromstring(contenu)
+
+    candidats = []
+    deja_vus = set()
+
+    for item in racine.findall(".//item"):
+
+        titre = (
+            item.findtext("title") or ""
+        ).strip()
+
+        lien = (
+            item.findtext("link") or ""
+        ).strip()
+
+        date_publication = (
+            item.findtext("pubDate") or ""
+        ).strip()
+
+        source = (
+            item.findtext("source")
+            or "Source non precisee"
+        ).strip()
+
+        if not titre or not lien:
+            continue
+
+        if exclu(titre):
+            continue
+
+        if urllib.parse.urlparse(
+            lien
+        ).scheme != "https":
+            continue
+
+        try:
+
+            date_article = parsedate_to_datetime(
+                date_publication
+            )
+
+            if date_article.tzinfo is None:
+
+                date_article = (
+                    date_article.replace(
+                        tzinfo=timezone.utc
+                    )
+                )
+
+            age = (
+                NOW.astimezone(timezone.utc)
+                - date_article.astimezone(timezone.utc)
+            )
+
+            if age < timedelta(hours=-24):
+                continue
+
+            if age > timedelta(
+                days=MAX_AGE_DAYS
+            ):
+                continue
+
+        except (
+            ValueError,
+            TypeError,
+            OverflowError
+        ):
+            continue
+
+        pertinence = sum(
+            1
+            for mot in secteur["mots"]
+            if contient(titre, mot)
+        )
+
+        if pertinence < 1:
+            continue
+
+        identifiant = normaliser(
+            titre.split(" - ")[0]
+        )
+
+        if identifiant in deja_vus:
+            continue
+
+        deja_vus.add(identifiant)
+
+        candidats.append({
+            "titre": titre,
+            "lien": lien,
+            "date": date_article.strftime(
+                "%d.%m.%Y"
+            ),
+            "source": source,
+            "pertinence": pertinence
+        })
+
+    candidats.sort(
+        key=lambda article: (
+            -article["pertinence"],
+            article["date"]
+        )
+    )
+
+    return candidats[:MAX_RESULTS]
+
+
+# ==========================================
+# SIMULATIONS FINANCIERES
+# ==========================================
+
+def scenarios(secteur):
+
+    prix = secteur["prix"]
+    cout_fixe = secteur["fixe"]
+    cout_variable = secteur["variable"]
+
+    resultats = []
+
+    for ventes in [0, 3, 10]:
+
+        chiffre_affaires = (
+            ventes * prix
+        )
+
+        solde = (
+            ventes * (prix - cout_variable)
+            - cout_fixe
+        )
+
+        resultats.append({
+            "ventes": ventes,
+            "ca": round(chiffre_affaires, 2),
+            "solde": round(solde, 2)
+        })
+
+    return resultats
+
+
+# ==========================================
+# SECURISATION DU TEXTE MARKDOWN
+# ==========================================
+
+def texte_markdown(texte):
+
+    return (
+        str(texte)
+        .replace("\n", " ")
+        .replace("\r", " ")
+        .replace("|", "\\|")
+    )
+
 
 # ==========================================
 # GENERATION DU RAPPORT
 # ==========================================
 
 def generer_rapport(
-    statistiques,
-    opportunites,
+    produits,
+    analyses,
     erreurs
 ):
 
+    stats = statistiques(produits)
+
     lignes = [
-        "# MONEY AI BUSINESS ULTIMATE",
+        "# MONEY AI BUSINESS ULTIMATE V3 PRO",
         "",
         "## RAPPORT COMMERCIAL QUOTIDIEN",
         "",
-        f"Date : {DATE_RAPPORT}",
-        f"Heure suisse : {HEURE_RAPPORT}",
+        f"Date : {NOW:%d.%m.%Y}",
+        f"Heure suisse : {NOW:%H:%M}",
         "",
         "## TABLEAU DE BORD",
         "",
-        (
-            "Produits enregistres : "
-            f"{statistiques['total']}"
-        ),
-        (
-            "Produits publies : "
-            f"{statistiques['publies']}"
-        ),
-        (
-            "Brouillons : "
-            f"{statistiques['brouillons']}"
-        ),
-        (
-            "Idees : "
-            f"{statistiques['idees']}"
-        ),
+        f"Produits enregistres : {stats['total']}",
+        f"Produits publies : {stats['publies']}",
+        f"Brouillons : {stats['brouillons']}",
+        f"Idees : {stats['idees']}",
+        f"Autres statuts : {stats['autres']}",
         "",
         "## RECHERCHE COMMERCIALE",
+        "",
+        (
+            "Classement selon les titres recents "
+            "et pertinents trouves."
+        ),
+        (
+            "Ce classement ne mesure pas "
+            "la rentabilite."
+        ),
         ""
     ]
 
-    for numero, opportunite in enumerate(
-        opportunites,
+    analyses.sort(
+        key=lambda secteur: (
+            len(secteur["articles"]),
+            sum(
+                article["pertinence"]
+                for article in secteur["articles"]
+            )
+        ),
+        reverse=True
+    )
+
+    for numero, secteur in enumerate(
+        analyses,
         start=1
     ):
 
+        articles = secteur["articles"]
+
         lignes.extend([
-            (
-                f"### {numero}. "
-                f"{opportunite['secteur']}"
-            ),
+            f"### {numero}. {secteur['nom']}",
             "",
             (
                 "Produit envisage : "
-                f"{opportunite['produit']}"
+                f"{secteur['offre']}"
+            ),
+            (
+                "Clients potentiels : "
+                f"{secteur['client']}"
             ),
             (
                 "Prix indicatif : "
-                f"{opportunite['prix']:.2f} CHF"
+                f"{secteur['prix']:.2f} CHF"
             ),
             (
-                "Cout de lancement suppose : "
-                f"{opportunite['cout']:.2f} CHF"
+                "Budget fixe suppose : "
+                f"{secteur['fixe']:.2f} CHF"
             ),
             (
-                "Difficulte estimee : "
-                f"{opportunite['difficulte']}"
+                "Cout variable suppose par vente : "
+                f"{secteur['variable']:.2f} CHF"
             ),
             (
-                "Score exploratoire : "
-                f"{opportunite['score']}/100"
+                "Temps initial estime : "
+                f"{secteur['temps']} heures"
+            ),
+            (
+                "Articles pertinents trouves : "
+                f"{len(articles)}"
             ),
             "",
-            "### Simulation illustrative",
-            "",
-            "Hypothese : 10 ventes par mois.",
-            (
-                "Chiffre d'affaires hypothetique : "
-                f"{opportunite['chiffre_affaires']:.2f} CHF"
-            ),
-            (
-                "Montant apres cout de lancement "
-                "suppose : "
-                f"{opportunite['resultat']:.2f} CHF"
-            ),
+            "#### SIMULATIONS DE REVENUS",
             "",
             (
-                "Attention : ce montant n'est pas "
-                "un benefice previsionnel. "
-                "Il exclut notamment les commissions, "
-                "charges, taxes et autres depenses."
+                "Les chiffres suivants sont "
+                "des hypotheses illustratives."
             ),
-            "",
-            "### Sources recentes trouvees",
             ""
         ])
 
-        if opportunite["actualites"]:
+        for scenario in scenarios(secteur):
 
-            for actualite in opportunite["actualites"]:
+            lignes.extend([
+                (
+                    f"Ventes supposees : "
+                    f"{scenario['ventes']}"
+                ),
+                (
+                    "Chiffre d'affaires hypothetique : "
+                    f"{scenario['ca']:.2f} CHF"
+                ),
+                (
+                    "Solde apres couts supposes : "
+                    f"{scenario['solde']:.2f} CHF"
+                ),
+                ""
+            ])
+
+        lignes.extend([
+            (
+                "Le solde n'est pas un benefice "
+                "previsionnel. Il ne tient pas "
+                "compte de toutes les charges, "
+                "taxes, commissions et du temps "
+                "de travail."
+            ),
+            "",
+            "#### SOURCES RECENTES",
+            ""
+        ])
+
+        if articles:
+
+            for article in articles:
+
+                titre = texte_markdown(
+                    article["titre"]
+                )
+
+                source = texte_markdown(
+                    article["source"]
+                )
+
+                date = article["date"]
+                lien = article["lien"]
 
                 lignes.append(
-                    "- "
-                    + actualite["titre"]
-                    + " | "
-                    + actualite["date"]
-                    + " | "
-                    + actualite["lien"]
+                    f"- {date} | {source} | "
+                    f"{lien}"
                 )
 
         else:
 
             lignes.append(
-                "Aucune source exploitable trouvee."
+                "Aucune source recente et "
+                "pertinente retenue."
             )
 
         lignes.extend([
             "",
-            "### Actions recommandees",
+            (
+                "Ces titres ne prouvent pas "
+                "qu'une demande commerciale existe."
+            ),
             "",
-            "1. Verifier le besoin des clients.",
-            "2. Comparer les offres concurrentes.",
-            "3. Creer une version simple du produit.",
-            "4. Tester le prix avec des clients.",
-            "5. Publier uniquement apres validation.",
+            "#### ACTIONS RECOMMANDEES",
+            "",
+            f"1. {secteur['action']}",
+            (
+                "2. Identifier trois concurrents "
+                "et comparer leurs prix."
+            ),
+            (
+                "3. Presenter une maquette "
+                "a cinq clients potentiels."
+            ),
+            (
+                "4. Noter les retours et "
+                "les objections des clients."
+            ),
+            (
+                "5. Verifier les obligations "
+                "avant toute commercialisation."
+            ),
             ""
         ])
 
     lignes.extend([
+        "## PLAN D'ACTION PRIORITAIRE",
+        "",
+        (
+            "1. Selectionner une seule "
+            "opportunite a tester."
+        ),
+        (
+            "2. Verifier que les clients "
+            "rencontrent reellement le probleme."
+        ),
+        (
+            "3. Construire une premiere "
+            "version simple."
+        ),
+        (
+            "4. Faire tester le produit "
+            "avant de le vendre."
+        ),
+        (
+            "5. Mesurer les ventes reelles "
+            "apres lancement."
+        ),
+        "",
         "## SUIVI DES VENTES",
         "",
         (
@@ -489,25 +830,8 @@ def generer_rapport(
             "aux ventes n'est configuree."
         ),
         (
-            "Les revenus reels ne peuvent pas "
-            "etre determines sans donnees de vente."
-        ),
-        "",
-        "## LIMITES DES ANALYSES",
-        "",
-        (
-            "Les articles trouves servent de "
-            "pistes de recherche. Ils ne prouvent "
-            "pas qu'un produit sera rentable."
-        ),
-        (
-            "Les prix et simulations sont "
-            "des hypotheses, pas des donnees "
-            "commerciales verifiees."
-        ),
-        (
-            "Aucune vente, publication ou depense "
-            "n'est declenchee automatiquement."
+            "Les revenus reels ne peuvent "
+            "pas etre calcules."
         ),
         "",
         "## ETAT DES RECHERCHES",
@@ -517,20 +841,53 @@ def generer_rapport(
     if erreurs:
 
         for erreur in erreurs:
-            lignes.append("- " + erreur)
+
+            lignes.append(
+                "- " + texte_markdown(erreur)
+            )
 
     else:
 
         lignes.append(
-            "Toutes les recherches ont ete executees."
+            "Toutes les recherches ont ete "
+            "executees sans erreur signalee."
         )
 
-    chemin = (
-        DOSSIER_RAPPORTS / "rapport.md"
-    )
+    lignes.extend([
+        "",
+        "## SECURITE ET LIMITES",
+        "",
+        (
+            "- Aucune vente, publication ou "
+            "depense n'est declenchee."
+        ),
+        (
+            "- Les prix et les couts "
+            "sont des hypotheses."
+        ),
+        (
+            "- Les recherches reposent sur "
+            "des titres de flux RSS."
+        ),
+        (
+            "- Le contenu integral des articles "
+            "n'est pas verifie automatiquement."
+        ),
+        (
+            "- Les revenus ne sont "
+            "jamais garantis."
+        ),
+        (
+            "- Le transport est exclu "
+            "des propositions."
+        ),
+        ""
+    ])
+
+    chemin = RAPPORTS / "rapport.md"
 
     chemin.write_text(
-        "\n".join(lignes) + "\n",
+        "\n".join(lignes),
         encoding="utf-8"
     )
 
@@ -541,72 +898,21 @@ def generer_rapport(
 
 
 # ==========================================
-# PROGRAMME PRINCIPAL
+# EXPORT DES OPPORTUNITES
 # ==========================================
 
-def main():
+def exporter_opportunites(analyses):
 
-    print("=" * 50)
-    print("MONEY AI BUSINESS ULTIMATE")
-    print("RECHERCHE COMMERCIALE")
-    print("=" * 50)
-
-    produits = charger_catalogue()
-
-    statistiques = analyser_catalogue(
-        produits
+    chemin = (
+        RAPPORTS / "opportunites.csv"
     )
 
-    exporter_catalogue(produits)
+    with chemin.open(
+        "w",
+        encoding="utf-8-sig",
+        newline=""
+    ) as fichier:
 
-    opportunites = []
-    erreurs = []
-
-    for secteur in SECTEURS:
-
-        print(
-            "Recherche :",
-            secteur["nom"]
-        )
-
-        try:
-
-            actualites = rechercher_actualites(
-                secteur["recherche"]
-            )
-
-        except Exception as erreur:
-
-            actualites = []
-
-            erreurs.append(
-                f"{secteur['nom']} : "
-                f"recherche indisponible "
-                f"({type(erreur).__name__})"
-            )
-
-        analyse = analyser_opportunite(
-            secteur,
-            actualites
-        )
-
-        opportunites.append(analyse)
-
-    opportunites.sort(
-        key=lambda item: item["score"],
-        reverse=True
-    )
-
-    generer_rapport(
-        statistiques,
-        opportunites,
-        erreurs
-    )
-
-    print("=" * 50)
-    print("RAPPORT TERMINE")
-    print("=" * 50)
-
-
-if __name__ == "__main__":
-    main()
+        writer = csv.writer(
+            fichier,
+         
