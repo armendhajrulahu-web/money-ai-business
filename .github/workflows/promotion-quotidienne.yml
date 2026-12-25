@@ -1,0 +1,34 @@
+name: MONEY AI BUSINESS - Promotion quotidienne
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: '0 9 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  promotion:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Recuperer les fichiers
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generer la publication
+        run: |
+          python scripts/promotion.py
+
+      - name: Enregistrer la publication
+        uses: actions/upload-artifact@v4
+        with:
+          name: promotion-du-jour
+          path: promotions/
+          retention-days: 30
