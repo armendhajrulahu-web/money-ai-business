@@ -3,28 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10233e">
 <title>MONEY AI BUSINESS ULTIMATE</title>
 
 <style>
 :root {
-  font-family: Arial, sans-serif;
+  font-family: system-ui, Arial, sans-serif;
   background: #eef3f8;
   color: #14273b;
 }
-
 * { box-sizing: border-box; }
-
 body { margin: 0; }
-
 header {
-  background: linear-gradient(120deg, #10233e, #087e8b);
+  background: linear-gradient(120deg,#10233e,#087e8b);
   color: white;
   padding: 25px 15px;
   text-align: center;
 }
-
-h1 { font-size: clamp(24px, 5vw, 36px); }
-
+h1 { font-size: clamp(24px,5vw,36px); }
 nav {
   display: flex;
   flex-wrap: wrap;
@@ -32,7 +28,6 @@ nav {
   gap: 10px;
   margin-top: 20px;
 }
-
 button {
   background: #087e8b;
   color: white;
@@ -42,67 +37,60 @@ button {
   cursor: pointer;
   font-weight: bold;
 }
-
-button:hover { opacity: .9; }
-button:disabled { opacity: .5; cursor: not-allowed; }
-
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #ffbf47;
+}
 nav button {
   background: #ffffff25;
   border: 1px solid #ffffff55;
 }
-
 main {
   max-width: 1150px;
   margin: auto;
   padding: 15px;
 }
-
 .hero {
-  background: linear-gradient(120deg, #103251, #067c9a);
+  background: linear-gradient(120deg,#103251,#067c9a);
   color: white;
   padding: 35px 20px;
   text-align: center;
   border-radius: 15px;
 }
-
-.hero h2 {
-  font-size: clamp(25px, 5vw, 42px);
-}
-
+.hero h2 { font-size: clamp(25px,5vw,42px); }
 .hero p {
   font-size: 18px;
   line-height: 1.6;
 }
-
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
   gap: 15px;
   margin: 20px 0;
 }
-
-.card, .panel {
+.card,.panel {
   background: white;
   padding: 20px;
   border-radius: 14px;
   box-shadow: 0 3px 12px #00000012;
 }
-
 .panel { margin: 20px 0; }
-
 .card strong {
   display: block;
   font-size: 28px;
   color: #087e8b;
   margin-top: 10px;
 }
-
 .price {
   font-size: 24px;
   color: #087e8b;
   font-weight: bold;
 }
-
 .badge {
   display: inline-block;
   background: #dff6fa;
@@ -111,80 +99,65 @@ main {
   border-radius: 20px;
   font-size: 12px;
 }
-
-input, select {
+input,select {
   width: 100%;
   padding: 11px;
   margin: 7px 0;
   border: 1px solid #9cb2c5;
   border-radius: 8px;
 }
-
 label {
   display: block;
   margin-top: 10px;
   font-weight: bold;
 }
-
 .form {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit,minmax(170px,1fr));
   gap: 12px;
 }
-
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin: 15px 0;
 }
-
 .scroll { overflow-x: auto; }
-
 table {
   width: 100%;
   min-width: 650px;
   border-collapse: collapse;
 }
-
-th, td {
+th,td {
   padding: 12px;
   border-bottom: 1px solid #ddd;
   text-align: left;
 }
-
 th { background: #eaf5f5; }
-
 .hidden { display: none; }
-
 .warning {
   background: #fff3d6;
   color: #6e4800;
   padding: 15px;
   border-radius: 10px;
 }
-
 .status {
   background: #e7f6fa;
   padding: 12px;
   border-radius: 10px;
 }
-
 .danger { background: #a42c42; }
 .secondary { background: #314d67; }
-
 .notice {
   color: #087e8b;
   font-weight: bold;
 }
-
 footer {
   text-align: center;
   padding: 25px;
   color: #526779;
 }
-
-@media(max-width: 480px) {
+@media(max-width:480px) {
   main { padding: 10px; }
   .hero { padding: 25px 15px; }
   nav button { flex: 1 1 40%; }
@@ -195,301 +168,225 @@ footer {
 <body>
 
 <header>
-  <h1>⚡ MONEY AI BUSINESS ULTIMATE</h1>
-  <p id="subtitle">
-    Solutions digitales et agents IA pour le monde entier
-  </p>
+<h1>⚡ MONEY AI BUSINESS ULTIMATE</h1>
+<p id="subtitle">
+Solutions digitales et agents IA pour le monde entier
+</p>
 
-  <label for="language">🌍 Langue</label>
-  <select id="language" style="max-width:180px">
-    <option value="fr">Français</option>
-    <option value="en">English</option>
-    <option value="de">Deutsch</option>
-    <option value="es">Español</option>
-  </select>
+<label for="language">🌍 Langue</label>
+<select id="language" style="max-width:180px">
+<option value="fr">Français</option>
+<option value="en">English</option>
+<option value="de">Deutsch</option>
+<option value="es">Español</option>
+</select>
 
-  <nav>
-    <button data-page="home">Accueil</button>
-    <button data-page="catalog">Catalogue</button>
-    <button data-page="agents">Agents IA</button>
-    <button data-page="dashboard">Tableau de bord</button>
-    <button data-page="account">Mon compte</button>
-  </nav>
+<nav>
+<button data-page="home">Accueil</button>
+<button data-page="catalog">Catalogue</button>
+<button data-page="agents">Agents IA</button>
+<button data-page="dashboard">Tableau de bord</button>
+<button data-page="account">Mon compte</button>
+</nav>
 </header>
 
 <main>
 
 <section id="home">
-  <div class="hero">
-    <h2 id="heroTitle">
-      Développez votre activité avec l'intelligence artificielle
-    </h2>
+<div class="hero">
+<h2 id="heroTitle">
+Développez votre activité avec l'intelligence artificielle
+</h2>
+<p id="heroText">
+MONEY AI BUSINESS accompagne les entreprises
+et les indépendants avec des outils numériques,
+des solutions de gestion et des agents IA.
+</p>
+<button id="discover">Découvrir nos offres</button>
+</div>
 
-    <p id="heroText">
-      MONEY AI BUSINESS accompagne les entreprises et
-      les indépendants avec des outils numériques,
-      des solutions de gestion et des agents IA en préparation.
-    </p>
-
-    <button id="discover">
-      Découvrir nos offres
-    </button>
-  </div>
-
-  <div class="grid">
-    <div class="card">
-      <h3>🌍 International</h3>
-      <p>Solutions accessibles depuis différents pays.</p>
-    </div>
-
-    <div class="card">
-      <h3>🚛 Transport</h3>
-      <p>Outils de planification et de gestion de flotte.</p>
-    </div>
-
-    <div class="card">
-      <h3>🤖 Intelligence artificielle</h3>
-      <p>Automatisations et futurs services IA.</p>
-    </div>
-  </div>
+<div class="grid">
+<div class="card">
+<h3>🌍 International</h3>
+<p>Solutions numériques accessibles dans le monde entier.</p>
+</div>
+<div class="card">
+<h3>🚛 Transport</h3>
+<p>Planification, gestion de flotte et calcul des coûts.</p>
+</div>
+<div class="card">
+<h3>🤖 Intelligence artificielle</h3>
+<p>Agents IA et automatisations en préparation.</p>
+</div>
+</div>
 </section>
 
 <section id="catalog" class="hidden">
-  <div class="panel">
-    <h2>🛍️ Catalogue de produits</h2>
-
-    <p>
-      Découvrez nos outils numériques.
-      Les achats en ligne seront activés ultérieurement.
-    </p>
-
-    <div id="storefront" class="grid"></div>
-  </div>
+<div class="panel">
+<h2>🛍️ Catalogue de produits</h2>
+<p>Prix indicatifs en CHF. Les achats ne sont pas encore activés.</p>
+<div id="storefront" class="grid"></div>
+</div>
 </section>
 
 <section id="agents" class="hidden">
-  <div class="panel">
-    <h2>🤖 Nos agents IA</h2>
-
-    <p>
-      Ces agents sont actuellement en préparation.
-      Ils ne réalisent pas encore de prestations payantes.
-    </p>
-
-    <div id="agentList" class="grid"></div>
-  </div>
+<div class="panel">
+<h2>🤖 Nos agents IA</h2>
+<p>Les services IA sont actuellement en préparation.</p>
+<div id="agentList" class="grid"></div>
+</div>
 </section>
 
 <section id="dashboard" class="hidden">
 
-  <div class="grid">
-    <div class="card">
-      Produits
-      <strong id="count">0</strong>
-    </div>
+<div class="grid">
+<div class="card">
+Produits <strong id="count">0</strong>
+</div>
+<div class="card">
+Produits marqués publiés
+<strong id="published">0</strong>
+</div>
+<div class="card">
+Ventes importées
+<strong id="sales">0</strong>
+</div>
+<div class="card">
+CA importé CHF
+<strong id="revenue">0.00</strong>
+</div>
+</div>
 
-    <div class="card">
-      Produits marqués publiés
-      <strong id="published">0</strong>
-    </div>
+<p class="warning">
+Les ventes sont importées manuellement.
+Le tableau de bord ne vérifie pas les paiements.
+Le statut « Publié » ne met pas un produit en vente.
+</p>
 
-    <div class="card">
-      Ventes importées
-      <strong id="sales">0</strong>
-    </div>
+<div class="panel">
+<h2>Gestion des produits</h2>
+<div class="scroll">
+<table>
+<thead>
+<tr>
+<th>Produit</th>
+<th>Catégorie</th>
+<th>Prix CHF</th>
+<th>Statut</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="products"></tbody>
+</table>
+</div>
 
-    <div class="card">
-      CA importé CHF
-      <strong id="revenue">0.00</strong>
-    </div>
-  </div>
+<h3>Ajouter un produit</h3>
+<form id="addProduct" class="form">
+<div>
+<label for="productName">Nom</label>
+<input id="productName" required maxlength="100">
+</div>
+<div>
+<label for="productCategory">Catégorie</label>
+<input id="productCategory" required maxlength="40">
+</div>
+<div>
+<label for="productPrice">Prix CHF</label>
+<input id="productPrice" type="number"
+min="0" max="100000" step="0.01" required>
+</div>
+<button type="submit">Ajouter</button>
+</form>
+</div>
 
-  <p class="warning">
-    Les ventes proviennent des fichiers CSV importés.
-    Le tableau de bord ne vérifie pas les paiements bancaires.
-    Le statut « Publié » ne met pas automatiquement
-    un produit en vente.
-  </p>
+<div class="panel">
+<h2>📊 Ventes et rapports</h2>
+<p>
+Format CSV :
+date,produit,montant,devise,commande
+</p>
 
-  <div class="panel">
-    <h2>Gestion des produits</h2>
+<label for="csvFile">Importer les ventes</label>
+<input id="csvFile" type="file" accept=".csv,text/csv">
 
-    <div class="scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Produit</th>
-            <th>Catégorie</th>
-            <th>Prix CHF</th>
-            <th>Statut</th>
-            <th>Action</th>
-          </tr>
-        </thead>
+<div class="actions">
+<button id="exportCSV" type="button">
+Exporter CSV
+</button>
+<button id="backup" type="button" class="secondary">
+Sauvegarder JSON
+</button>
+</div>
 
-        <tbody id="products"></tbody>
-      </table>
-    </div>
+<label for="restore">Restaurer JSON</label>
+<input id="restore" type="file"
+accept=".json,application/json">
 
-    <h3>Ajouter un produit</h3>
-
-    <form id="addProduct" class="form">
-      <div>
-        <label for="productName">Nom</label>
-        <input id="productName" required maxlength="100">
-      </div>
-
-      <div>
-        <label for="productCategory">Catégorie</label>
-        <input id="productCategory" required maxlength="40">
-      </div>
-
-      <div>
-        <label for="productPrice">Prix CHF</label>
-        <input
-          id="productPrice"
-          type="number"
-          min="0"
-          max="100000"
-          step="0.01"
-          required
-        >
-      </div>
-
-      <button type="submit">Ajouter</button>
-    </form>
-  </div>
-
-  <div class="panel">
-    <h2>📊 Ventes et rapports</h2>
-
-    <p>
-      Importez un CSV avec les colonnes :
-      date,produit,montant,devise,commande
-    </p>
-
-    <label for="csvFile">Importer les ventes</label>
-    <input id="csvFile" type="file" accept=".csv,text/csv">
-
-    <div class="actions">
-      <button id="exportCSV" type="button">
-        Exporter rapport CSV
-      </button>
-
-      <button id="backup" type="button" class="secondary">
-        Sauvegarder JSON
-      </button>
-    </div>
-
-    <label for="restore">Restaurer JSON</label>
-    <input
-      id="restore"
-      type="file"
-      accept=".json,application/json"
-    >
-
-    <p id="notice" class="notice" aria-live="polite"></p>
-  </div>
+<p id="notice" class="notice" aria-live="polite"></p>
+</div>
 </section>
 
 <section id="account" class="hidden">
+<div class="panel">
+<h2>☁️ Synchronisation Firebase</h2>
+<p id="cloudStatus" class="status" aria-live="polite">
+Connexion en attente...
+</p>
 
-  <div class="panel">
-    <h2>☁️ Synchronisation Firebase</h2>
+<form id="loginForm">
+<label for="email">Adresse e-mail</label>
+<input id="email" type="email"
+autocomplete="email" required>
 
-    <p id="cloudStatus" class="status" aria-live="polite">
-      Firebase non configuré.
-    </p>
+<label for="password">Mot de passe</label>
+<input id="password" type="password"
+minlength="6" autocomplete="current-password" required>
 
-    <p>
-      Connectez-vous avec le même compte sur Android
-      et ordinateur pour synchroniser vos données.
-    </p>
+<div class="actions">
+<button type="submit">Connexion</button>
+<button id="register" type="button" class="secondary">
+Créer un compte
+</button>
+<button id="logout" type="button" class="danger" disabled>
+Déconnexion
+</button>
+</div>
+</form>
 
-    <form id="loginForm">
-      <label for="email">Adresse e-mail</label>
-      <input
-        id="email"
-        type="email"
-        autocomplete="email"
-        required
-      >
+<p id="authNotice" class="notice" aria-live="polite"></p>
+</div>
 
-      <label for="password">Mot de passe</label>
-      <input
-        id="password"
-        type="password"
-        minlength="6"
-        autocomplete="current-password"
-        required
-      >
-
-      <div class="actions">
-        <button type="submit">Connexion</button>
-
-        <button
-          id="register"
-          type="button"
-          class="secondary"
-        >
-          Créer un compte
-        </button>
-
-        <button
-          id="logout"
-          type="button"
-          class="danger"
-          disabled
-        >
-          Déconnexion
-        </button>
-      </div>
-    </form>
-
-    <p id="authNotice" class="notice" aria-live="polite"></p>
-  </div>
-
-  <div class="panel">
-    <h2>💳 Paiements internationaux</h2>
-
-    <p class="warning">
-      Les paiements et abonnements ne sont pas encore actifs.
-      Ils nécessitent un service de paiement sécurisé
-      et une vérification côté serveur.
-    </p>
-  </div>
-
+<div class="panel">
+<h2>💳 Paiements internationaux</h2>
+<p class="warning">
+Paiements et abonnements non activés.
+Une intégration serveur sécurisée sera nécessaire.
+</p>
+</div>
 </section>
 
 </main>
 
 <footer>
-  MONEY AI BUSINESS ULTIMATE
-  <br>
-  Plateforme internationale en développement
-  <br>
-  Aucune promesse de gains
+MONEY AI BUSINESS ULTIMATE<br>
+Plateforme internationale en développement<br>
+Aucune promesse de gains
 </footer>
 
 <script type="module">
 
-// =====================================
-// CONFIGURATION FIREBASE
-// =====================================
-
-// Remplacer les valeurs vides par celles
-// de votre propre projet Firebase.
+// ===================================
+// FIREBASE : TON PROJET
+// ===================================
 
 const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  appId: ""
+  apiKey: "AIzaSyDrmbCEaGjchOoP2awofEEJjzCJgiGhsYA",
+  authDomain: "money-ai-business.firebaseapp.com",
+  projectId: "money-ai-business",
+  storageBucket: "money-ai-business.firebasestorage.app",
+  messagingSenderId: "1041347682051",
+  appId: "1:1041347682051:web:13e84c51af596f02bb1336"
 };
-
-const firebaseConfigured =
-  Object.values(firebaseConfig).every(
-    value => typeof value === "string" && value.trim()
-  );
 
 let auth = null;
 let db = null;
@@ -497,35 +394,26 @@ let currentUser = null;
 let unsubscribe = null;
 let syncReady = false;
 let syncTimer = null;
-
 let firebaseFunctions = {};
 
-// =====================================
-// DONNÉES
-// =====================================
-
 const $ = id => document.getElementById(id);
-
 const STORAGE_KEY = "mai_ultimate_v1";
 
 const statuses = [
-  "Idée",
-  "Brouillon",
-  "À vérifier",
-  "Approuvé",
-  "Publié"
+  "Idée", "Brouillon", "À vérifier",
+  "Approuvé", "Publié"
 ];
 
 const defaultProducts = [
-  ["Inventaire Maison PRO Mobile V3.2", "Maison", 19.90, "Brouillon"],
-  ["Planning chauffeurs poids lourds", "Transport", 29.90, "Idée"],
-  ["Suivi entretien flotte", "Transport", 29.90, "Idée"],
-  ["Calculateur coûts de transport", "Transport", 39.90, "Idée"],
-  ["Budget familial Excel", "Maison", 14.90, "Idée"],
-  ["Planning de tournées", "Transport", 34.90, "Idée"],
-  ["Suivi carburant flotte", "Transport", 24.90, "Idée"],
-  ["Tableau de suivi factures", "Gestion", 19.90, "Idée"]
-].map((item, index) => ({
+  ["Inventaire Maison PRO Mobile V3.2","Maison",19.90,"Brouillon"],
+  ["Planning chauffeurs poids lourds","Transport",29.90,"Idée"],
+  ["Suivi entretien flotte","Transport",29.90,"Idée"],
+  ["Calculateur coûts de transport","Transport",39.90,"Idée"],
+  ["Budget familial Excel","Maison",14.90,"Idée"],
+  ["Planning de tournées","Transport",34.90,"Idée"],
+  ["Suivi carburant flotte","Transport",24.90,"Idée"],
+  ["Tableau de suivi factures","Gestion",19.90,"Idée"]
+].map((item,index) => ({
   id: index + 1,
   nom: item[0],
   categorie: item[1],
@@ -534,23 +422,19 @@ const defaultProducts = [
 }));
 
 const agentNames = [
-  ["🔎 JobAgent", "Recherche d'emploi et CV"],
-  ["🚛 TransportAgent", "Transport et logistique"],
-  ["💼 SalesAgent", "Prospection commerciale"],
-  ["📄 AdminAgent", "Documents et devis"],
-  ["📣 MarketingAgent", "Marketing numérique"],
-  ["🌍 TranslateAgent", "Traduction multilingue"],
-  ["🎧 SupportAgent", "Assistance clientèle"]
+  ["🔎 JobAgent","Recherche d'emploi et CV"],
+  ["🚛 TransportAgent","Transport et logistique"],
+  ["💼 SalesAgent","Prospection commerciale"],
+  ["📄 AdminAgent","Documents et devis"],
+  ["📣 MarketingAgent","Marketing numérique"],
+  ["🌍 TranslateAgent","Traduction multilingue"],
+  ["🎧 SupportAgent","Assistance clientèle"]
 ];
 
 let state = {
   products: defaultProducts,
   sales: []
 };
-
-// =====================================
-// VALIDATION ET SAUVEGARDE
-// =====================================
 
 function validState(data) {
   return data &&
@@ -572,7 +456,7 @@ function validState(data) {
       typeof s.commande === "string" &&
       typeof s.produit === "string" &&
       Number.isFinite(s.montant) &&
-      ["CHF", "EUR", "USD"].includes(s.devise)
+      ["CHF","EUR","USD"].includes(s.devise)
     );
 }
 
@@ -580,12 +464,17 @@ try {
   const saved = JSON.parse(
     localStorage.getItem(STORAGE_KEY) || "null"
   );
-
-  if (validState(saved)) {
-    state = saved;
-  }
+  if (validState(saved)) state = saved;
 } catch (error) {
-  console.warn("Lecture locale impossible", error);
+  console.warn(error);
+}
+
+function notice(text) {
+  $("notice").textContent = text;
+}
+
+function cloudStatus(text) {
+  $("cloudStatus").textContent = text;
 }
 
 function localSave() {
@@ -599,14 +488,6 @@ function localSave() {
   }
 }
 
-function notice(text) {
-  $("notice").textContent = text;
-}
-
-function cloudStatus(text) {
-  $("cloudStatus").textContent = text;
-}
-
 function save() {
   localSave();
 
@@ -616,7 +497,7 @@ function save() {
 
   syncTimer = setTimeout(async () => {
     try {
-      const { doc, setDoc } = firebaseFunctions;
+      const {doc,setDoc} = firebaseFunctions;
 
       await setDoc(
         doc(
@@ -635,22 +516,18 @@ function save() {
         "Erreur de synchronisation : " + error.message
       );
     }
-  }, 700);
+  },700);
 }
-
-// =====================================
-// SÉCURITÉ AFFICHAGE
-// =====================================
 
 function escapeHTML(value) {
   return String(value).replace(
     /[&<>"']/g,
     char => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#39;"
     })[char]
   );
 }
@@ -659,42 +536,33 @@ function money(value) {
   return Number(value || 0).toFixed(2);
 }
 
-// =====================================
+// ===================================
 // NAVIGATION
-// =====================================
+// ===================================
 
 function showPage(page) {
-  const pages = [
-    "home",
-    "catalog",
-    "agents",
-    "dashboard",
-    "account"
-  ];
+  ["home","catalog","agents","dashboard","account"]
+    .forEach(id => {
+      $(id).classList.toggle("hidden",id !== page);
+    });
 
-  pages.forEach(id => {
-    $(id).classList.toggle(
-      "hidden",
-      id !== page
-    );
-  });
-
-  window.scrollTo(0, 0);
+  window.scrollTo(0,0);
 }
 
-document.querySelectorAll("[data-page]").forEach(button => {
-  button.addEventListener("click", () => {
-    showPage(button.dataset.page);
+document.querySelectorAll("[data-page]")
+  .forEach(button => {
+    button.addEventListener("click",() => {
+      showPage(button.dataset.page);
+    });
   });
-});
 
-$("discover").addEventListener("click", () => {
+$("discover").addEventListener("click",() => {
   showPage("catalog");
 });
 
-// =====================================
+// ===================================
 // CATALOGUE
-// =====================================
+// ===================================
 
 function renderProducts() {
   const table = $("products");
@@ -704,16 +572,13 @@ function renderProducts() {
   storefront.replaceChildren();
 
   state.products.forEach(product => {
-
     const row = document.createElement("tr");
 
     row.innerHTML = `
       <td>${escapeHTML(product.nom)}</td>
       <td>${escapeHTML(product.categorie)}</td>
       <td>${money(product.prix)}</td>
-      <td>
-        <select class="product-status"></select>
-      </td>
+      <td><select class="product-status"></select></td>
       <td>
         <button type="button" class="danger remove">
           Retirer
@@ -721,29 +586,24 @@ function renderProducts() {
       </td>
     `;
 
-    const statusSelect = row.querySelector(
-      ".product-status"
-    );
+    const select = row.querySelector(".product-status");
 
     statuses.forEach(status => {
       const option = document.createElement("option");
-
       option.value = status;
       option.textContent = status;
       option.selected = product.statut === status;
-
-      statusSelect.appendChild(option);
+      select.appendChild(option);
     });
 
-    statusSelect.addEventListener("change", event => {
+    select.addEventListener("change",event => {
       product.statut = event.target.value;
       save();
       render();
     });
 
-    row.querySelector(".remove").addEventListener(
-      "click",
-      () => {
+    row.querySelector(".remove")
+      .addEventListener("click",() => {
         if (!confirm("Retirer ce produit ?")) return;
 
         state.products = state.products.filter(
@@ -752,8 +612,7 @@ function renderProducts() {
 
         save();
         render();
-      }
-    );
+      });
 
     table.appendChild(row);
 
@@ -764,21 +623,13 @@ function renderProducts() {
       <span class="badge">
         ${escapeHTML(product.categorie)}
       </span>
-
       <h3>${escapeHTML(product.nom)}</h3>
-
       <p>
-        ${
-          product.statut === "Publié"
+        ${product.statut === "Publié"
           ? "Présenté au catalogue"
-          : "En préparation"
-        }
+          : "En préparation"}
       </p>
-
-      <p class="price">
-        ${money(product.prix)} CHF
-      </p>
-
+      <p class="price">${money(product.prix)} CHF</p>
       <button type="button" disabled>
         Achat bientôt disponible
       </button>
@@ -790,12 +641,10 @@ function renderProducts() {
 
 function renderAgents() {
   const container = $("agentList");
-
   container.replaceChildren();
 
-  agentNames.forEach(([name, description]) => {
+  agentNames.forEach(([name,description]) => {
     const card = document.createElement("article");
-
     card.className = "card";
 
     card.innerHTML = `
@@ -822,18 +671,16 @@ function render() {
 
   const revenue = state.sales
     .filter(s => s.devise === "CHF")
-    .reduce((total, sale) => {
-      return total + sale.montant;
-    }, 0);
+    .reduce((total,s) => total + s.montant,0);
 
   $("revenue").textContent = money(revenue);
 }
 
-// =====================================
+// ===================================
 // AJOUT PRODUIT
-// =====================================
+// ===================================
 
-$("addProduct").addEventListener("submit", event => {
+$("addProduct").addEventListener("submit",event => {
   event.preventDefault();
 
   const nom = $("productName").value.trim();
@@ -841,13 +688,11 @@ $("addProduct").addEventListener("submit", event => {
   const prix = Number($("productPrice").value);
 
   if (
-    !nom ||
-    !categorie ||
+    !nom || !categorie ||
     !Number.isFinite(prix) ||
-    prix < 0 ||
-    prix > 100000
+    prix < 0 || prix > 100000
   ) {
-    notice("Vérifiez les informations du produit.");
+    notice("Vérifiez les informations.");
     return;
   }
 
@@ -861,62 +706,53 @@ $("addProduct").addEventListener("submit", event => {
 
   save();
   render();
-
   event.target.reset();
 
   notice("Produit ajouté.");
 });
 
-// =====================================
-// TÉLÉCHARGEMENT
-// =====================================
+// ===================================
+// TÉLÉCHARGEMENTS
+// ===================================
 
-function downloadFile(filename, content, type) {
-  const blob = new Blob([content], { type });
-
+function downloadFile(filename,content,type) {
+  const blob = new Blob([content],{type});
   const url = URL.createObjectURL(blob);
-
   const link = document.createElement("a");
 
   link.href = url;
   link.download = filename;
 
   document.body.appendChild(link);
-
   link.click();
   link.remove();
 
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 2000);
+  setTimeout(() => URL.revokeObjectURL(url),2000);
 }
 
-// =====================================
-// IMPORT CSV
-// =====================================
+// ===================================
+// CSV
+// ===================================
 
 function parseCSV(text) {
-  const clean = text.replace(/^\uFEFF/, "");
-
+  const clean = text.replace(/^\uFEFF/,"");
   const firstLine = clean.split(/\r?\n/)[0];
 
   const delimiter =
     (firstLine.match(/;/g) || []).length >
     (firstLine.match(/,/g) || []).length
-      ? ";"
-      : ",";
+      ? ";" : ",";
 
   const rows = [];
-
   let row = [];
   let field = "";
   let quoted = false;
 
-  for (let i = 0; i < clean.length; i++) {
+  for (let i=0;i<clean.length;i++) {
     const char = clean[i];
 
     if (char === '"') {
-      if (quoted && clean[i + 1] === '"') {
+      if (quoted && clean[i+1] === '"') {
         field += '"';
         i++;
       } else {
@@ -925,84 +761,172 @@ function parseCSV(text) {
     } else if (!quoted && char === delimiter) {
       row.push(field);
       field = "";
-    } else if (
-      !quoted &&
-      (char === "\n" || char === "\r")
-    ) {
-      if (char === "\r" && clean[i + 1] === "\n") {
-        i++;
-      }
+    } else if (!quoted && (char === "\n" || char === "\r")) {
+      if (char === "\r" && clean[i+1] === "\n") i++;
 
       row.push(field);
       field = "";
 
-      if (row.some(value => value.trim())) {
-        rows.push(row);
-      }
-
+      if (row.some(v => v.trim())) rows.push(row);
       row = [];
     } else {
       field += char;
     }
   }
 
-  if (quoted) {
-    throw new Error("Guillemets CSV non fermés.");
-  }
+  if (quoted) throw Error("CSV invalide.");
 
   row.push(field);
+  if (row.some(v => v.trim())) rows.push(row);
 
-  if (row.some(value => value.trim())) {
-    rows.push(row);
-  }
-
-  if (rows.length < 2) {
-    throw new Error("CSV vide.");
-  }
+  if (rows.length < 2) throw Error("CSV vide.");
 
   const columns = rows.shift().map(
-    value => value.trim().toLowerCase()
+    v => v.trim().toLowerCase()
   );
 
-  const required = [
-    "date",
-    "produit",
-    "montant",
-    "devise",
-    "commande"
-  ];
-
-  required.forEach(column => {
+  for (const column of [
+    "date","produit","montant","devise","commande"
+  ]) {
     if (!columns.includes(column)) {
-      throw new Error(
-        "Colonne manquante : " + column
-      );
+      throw Error("Colonne manquante : " + column);
     }
-  });
+  }
 
   return rows.map(values => {
     const sale = {};
 
-    columns.forEach((column, index) => {
+    columns.forEach((column,index) => {
       sale[column] = (values[index] || "").trim();
     });
 
     sale.montant = Number(
-      sale.montant.replace(",", ".")
+      sale.montant.replace(",",".")
     );
 
     return sale;
-  }).filter(sale => {
-    return (
-      Number.isFinite(sale.montant) &&
-      Math.abs(sale.montant) <= 10000000 &&
-      sale.commande &&
-      sale.produit &&
-      /^\d{4}-\d{2}-\d{2}$/.test(sale.date) &&
-      ["CHF", "EUR", "USD"].includes(sale.devise)
-    );
-  });
+  }).filter(sale =>
+    Number.isFinite(sale.montant) &&
+    Math.abs(sale.montant) <= 10000000 &&
+    sale.commande &&
+    sale.produit &&
+    /^\d{4}-\d{2}-\d{2}$/.test(sale.date) &&
+    ["CHF","EUR","USD"].includes(sale.devise)
+  );
 }
 
-$("csvFile").addEventListener("change", async event => {
-  const fi
+$("csvFile").addEventListener("change",async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  if (file.size > 2000000) {
+    notice("Maximum 2 Mo.");
+    return;
+  }
+
+  try {
+    const imported = parseCSV(await file.text());
+
+    const existing = new Set(
+      state.sales.map(s => s.commande)
+    );
+
+    let count = 0;
+
+    for (const sale of imported) {
+      if (!existing.has(sale.commande)) {
+        state.sales.push(sale);
+        existing.add(sale.commande);
+        count++;
+      }
+    }
+
+    save();
+    render();
+
+    notice(count + " vente(s) importée(s).");
+  } catch (error) {
+    notice(error.message);
+  }
+
+  event.target.value = "";
+});
+
+$("exportCSV").addEventListener("click",() => {
+  const rows = [
+    ["Date","Commande","Produit","Montant","Devise"],
+    ...state.sales.map(s => [
+      s.date,s.commande,s.produit,s.montant,s.devise
+    ])
+  ];
+
+  const quote = v =>
+    '"' + String(v).replace(/"/g,'""') + '"';
+
+  const content = "\uFEFF" +
+    rows.map(r => r.map(quote).join(";")).join("\r\n");
+
+  downloadFile(
+    "ventes_ultimate.csv",
+    content,
+    "text/csv;charset=utf-8"
+  );
+
+  notice("Rapport exporté.");
+});
+
+// ===================================
+// SAUVEGARDE JSON
+// ===================================
+
+$("backup").addEventListener("click",() => {
+  downloadFile(
+    "sauvegarde_ultimate.json",
+    JSON.stringify(state,null,2),
+    "application/json"
+  );
+
+  notice("Sauvegarde exportée.");
+});
+
+$("restore").addEventListener("change",async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  if (file.size > 2000000) {
+    notice("Fichier trop volumineux.");
+    return;
+  }
+
+  try {
+    const imported = JSON.parse(await file.text());
+
+    if (!validState(imported)) {
+      throw Error("Sauvegarde invalide.");
+    }
+
+    if (!confirm("Remplacer les données actuelles ?")) {
+      return;
+    }
+
+    state = imported;
+    save();
+    render();
+
+    notice("Sauvegarde restaurée.");
+  } catch (error) {
+    notice(error.message);
+  }
+
+  event.target.value = "";
+});
+
+// ===================================
+// LANGUES
+// ===================================
+
+const translations = {
+  fr: [
+    "Solutions digitales et agents IA pour le monde entier",
+    "Développez votre activité avec l'intelligence artificielle",
+    "Découvrez nos outils nu
