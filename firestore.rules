@@ -1,0 +1,173 @@
+rules_version = '2';
+
+service cloud.firestore {
+
+  match /databases/{database}/documents {
+
+    // ==========================================
+    // IDENTIFICATION ADMINISTRATEUR
+    // ==========================================
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid ==
+          'YZrWR0H2xLcgccyQ4nOiqBjmPFg1';
+    }
+
+    // ==========================================
+    // IDENTIFICATION UTILISATEUR
+    // ==========================================
+
+    function isOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid;
+    }
+
+    // ==========================================
+    // VALIDATION DU PROFIL CLIENT
+    // ==========================================
+
+    function validClientProfile() {
+
+      return request.resource.data.keys().hasOnly([
+          'displayName',
+          'language'
+        ])
+
+        && request.resource.data.keys().hasAll([
+          'displayName',
+          'language'
+        ])
+
+        && request.resource.data.displayName is string
+
+        && request.resource.data.displayName.size() > 0
+
+        && request.resource.data.displayName.size() <= 80
+
+        && request.resource.data.language in [
+          'fr',
+          'en',
+          'de',
+          'es'
+        ];
+    }
+
+    // ==========================================
+    // TABLEAU DE BORD ADMINISTRATEUR
+    // ==========================================
+
+    match /users/{uid}/private/dashboard {
+
+      // Lecture réservée à l'administrateur
+
+      allow get: if isAdmin()
+        && isOwner(uid);
+
+      // Interdire la liste des documents
+
+      allow list: if false;
+
+      // Création et modification
+
+      allow create, update: if isAdmin()
+        && isOwner(uid)
+
+        && request.resource.data.keys().hasOnly([
+          'products',
+          'sales'
+        ])
+
+        && request.resource.data.keys().hasAll([
+          'products',
+          'sales'
+        ])
+
+        && request.resource.data.products is list
+
+        && request.resource.data.products.size() <= 500
+
+        && request.resource.data.sales is list
+
+        && request.resource.data.sales.size() <= 10000;
+
+      // Suppression interdite
+
+      allow delete: if false;
+    }
+
+    // ==========================================
+    // ESPACE CLIENT
+    // ==========================================
+
+    match /clients/{uid}/profile/info {
+
+      // Chaque client lit uniquement son profil
+
+      allow get: if isOwner(uid);
+
+      // Interdire la liste des profils
+
+      allow list: if false;
+
+      // Chaque client peut enregistrer son profil
+
+      allow create, update: if isOwner(uid)
+        && validClientProfile();
+
+      // Suppression interdite
+
+      allow delete: if false;
+    }
+
+    // ==========================================
+    // CATALOGUE PUBLIC
+    // ==========================================
+
+    match /publicCatalog/products {
+
+      // Catalogue accessible aux visiteurs
+
+      allow get: if true;
+
+      // Interdire la liste des documents
+
+      allow list: if false;
+
+      // Publication réservée à l'administrateur
+
+      allow create, update: if isAdmin()
+
+        && request.resource.data.keys().hasOnly([
+          'products'
+        ])
+
+        && request.resource.data.keys().hasAll([
+          'products'
+        ])
+
+        && request.resource.data.products is list
+
+        && request.resource.data.products.size() <= 500;
+
+      // Suppression interdite
+
+      allow delete: if false;
+    }
+
+    // ==========================================
+    // SÉCURITÉ GÉNÉRALE
+    // ==========================================
+
+    // Refuser tout accès non autorisé
+    // aux autres documents Firestore
+
+    match /{document=**} {
+
+      allow read, write: if false;
+
+    }
+
+  }
+
+}
