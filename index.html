@@ -1,21 +1,32 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10233e">
+
 <title>MONEY AI BUSINESS ULTIMATE</title>
 
 <style>
+
+/* =========================
+   DESIGN GENERAL
+========================= */
+
 :root {
-  font-family: system-ui, Arial, sans-serif;
+  font-family: Arial, sans-serif;
   background: #eef3f8;
   color: #14273b;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
-body { margin: 0; }
+body {
+  margin: 0;
+}
 
 header {
   background: linear-gradient(120deg,#10233e,#087e8b);
@@ -28,12 +39,38 @@ h1 {
   font-size: clamp(24px,5vw,36px);
 }
 
+h2 {
+  line-height: 1.3;
+}
+
+/* =========================
+   NAVIGATION SANS JAVASCRIPT
+========================= */
+
 nav {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
   margin-top: 20px;
+}
+
+nav a {
+  display: inline-block;
+  background: #ffffff25;
+  color: white;
+  border: 1px solid #ffffff55;
+  padding: 12px 15px;
+  border-radius: 9px;
+  text-decoration: none;
+  font-weight: bold;
+  touch-action: manipulation;
+}
+
+nav a:hover,
+nav a:focus {
+  background: #00b8d4;
+  color: #10233e;
 }
 
 button {
@@ -48,20 +85,32 @@ button {
 }
 
 button:disabled {
-  opacity: .5;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 11px;
+  margin: 7px 0;
+  border: 1px solid #9cb2c5;
+  border-radius: 8px;
+  font: inherit;
+}
+
 button:focus-visible,
+a:focus-visible,
 input:focus-visible,
 select:focus-visible {
   outline: 3px solid #ffbf47;
+  outline-offset: 2px;
 }
 
-nav button {
-  background: #ffffff25;
-  border: 1px solid #ffffff55;
-}
+/* =========================
+   CONTENU
+========================= */
 
 main {
   max-width: 1150px;
@@ -86,21 +135,35 @@ main {
   line-height: 1.6;
 }
 
+.hero a {
+  display: inline-block;
+  background: #00b8d4;
+  color: #10233e;
+  padding: 14px 20px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: bold;
+}
+
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+  grid-template-columns:
+    repeat(auto-fit,minmax(220px,1fr));
   gap: 15px;
   margin: 20px 0;
 }
 
-.card,.panel {
+.card,
+.panel {
   background: white;
   padding: 20px;
   border-radius: 14px;
   box-shadow: 0 3px 12px #00000012;
 }
 
-.panel { margin: 20px 0; }
+.panel {
+  margin: 20px 0;
+}
 
 .card strong {
   display: block;
@@ -124,14 +187,6 @@ main {
   font-size: 12px;
 }
 
-input,select {
-  width: 100%;
-  padding: 11px;
-  margin: 7px 0;
-  border: 1px solid #9cb2c5;
-  border-radius: 8px;
-}
-
 label {
   display: block;
   margin-top: 10px;
@@ -140,7 +195,8 @@ label {
 
 .form {
   display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(170px,1fr));
+  grid-template-columns:
+    repeat(auto-fit,minmax(170px,1fr));
   gap: 12px;
 }
 
@@ -151,7 +207,9 @@ label {
   margin: 15px 0;
 }
 
-.scroll { overflow-x: auto; }
+.scroll {
+  overflow-x: auto;
+}
 
 table {
   width: 100%;
@@ -159,15 +217,41 @@ table {
   border-collapse: collapse;
 }
 
-th,td {
+th,
+td {
   padding: 12px;
   border-bottom: 1px solid #ddd;
   text-align: left;
 }
 
-th { background: #eaf5f5; }
+th {
+  background: #eaf5f5;
+}
 
-.hidden { display: none !important; }
+/* =========================
+   PAGES HTML / CSS
+========================= */
+
+/*
+  Une seule page est visible.
+  Le changement fonctionne sans JavaScript.
+*/
+
+main > section {
+  display: none;
+}
+
+main > section:target {
+  display: block;
+}
+
+main:not(:has(> section:target)) > #home {
+  display: block;
+}
+
+/* =========================
+   INFORMATIONS
+========================= */
 
 .warning {
   background: #fff3d6;
@@ -181,15 +265,21 @@ th { background: #eaf5f5; }
   color: #075469;
   padding: 12px;
   border-radius: 10px;
+  overflow-wrap: anywhere;
 }
-
-.danger { background: #a42c42; }
-.secondary { background: #314d67; }
 
 .notice {
   color: #087e8b;
   font-weight: bold;
   overflow-wrap: anywhere;
+}
+
+.danger {
+  background: #a42c42;
+}
+
+.secondary {
+  background: #314d67;
 }
 
 footer {
@@ -198,17 +288,43 @@ footer {
   color: #526779;
 }
 
+/* =========================
+   ANDROID
+========================= */
+
 @media(max-width:480px) {
-  main { padding: 10px; }
-  .hero { padding: 25px 15px; }
-  nav button { flex: 1 1 40%; }
+
+  main {
+    padding: 10px;
+  }
+
+  .hero {
+    padding: 25px 15px;
+  }
+
+  nav a {
+    flex: 1 1 40%;
+    text-align: center;
+  }
+
+  .card,
+  .panel {
+    padding: 15px;
+  }
 }
+
 </style>
+
 </head>
 
 <body>
 
+<!-- =========================
+     EN-TETE
+========================= -->
+
 <header>
+
 <h1>⚡ MONEY AI BUSINESS ULTIMATE</h1>
 
 <p id="subtitle">
@@ -216,6 +332,7 @@ Solutions digitales et agents IA pour le monde entier
 </p>
 
 <label for="language">🌍 Langue</label>
+
 <select id="language" style="max-width:180px">
 <option value="fr">Français</option>
 <option value="en">English</option>
@@ -223,19 +340,32 @@ Solutions digitales et agents IA pour le monde entier
 <option value="es">Español</option>
 </select>
 
-<nav>
-<button type="button" data-page="home">Accueil</button>
-<button type="button" data-page="catalog">Catalogue</button>
-<button type="button" data-page="agents">Agents IA</button>
-<button type="button" data-page="dashboard">Tableau de bord</button>
-<button type="button" data-page="account">Mon compte</button>
+<nav aria-label="Navigation principale">
+
+<a href="#home">🏠 Accueil</a>
+
+<a href="#catalog">🛍️ Catalogue</a>
+
+<a href="#agents">🤖 Agents IA</a>
+
+<a href="#dashboard">📊 Tableau de bord</a>
+
+<a href="#account">👤 Mon compte</a>
+
 </nav>
+
 </header>
 
 <main>
 
+<!-- =========================
+     ACCUEIL
+========================= -->
+
 <section id="home">
+
 <div class="hero">
+
 <h2 id="heroTitle">
 Développez votre activité avec l'intelligence artificielle
 </h2>
@@ -246,51 +376,196 @@ et les indépendants avec des outils numériques,
 des solutions de gestion et des agents IA.
 </p>
 
-<button type="button" id="discover">
+<a href="#catalog" id="discover">
 Découvrir nos offres
-</button>
+</a>
+
 </div>
 
 <div class="grid">
+
 <div class="card">
 <h3>🌍 International</h3>
-<p>Solutions numériques accessibles dans le monde entier.</p>
+<p>
+Solutions numériques accessibles dans le monde entier.
+</p>
 </div>
 
 <div class="card">
 <h3>🚛 Transport</h3>
-<p>Planification, gestion de flotte et calcul des coûts.</p>
+<p>
+Planification, gestion de flotte et calcul des coûts.
+</p>
 </div>
 
 <div class="card">
 <h3>🤖 Intelligence artificielle</h3>
-<p>Agents IA et automatisations en préparation.</p>
+<p>
+Agents IA et automatisations en préparation.
+</p>
 </div>
+
 </div>
+
 </section>
 
-<section id="catalog" class="hidden">
+<!-- =========================
+     CATALOGUE
+========================= -->
+
+<section id="catalog">
+
 <div class="panel">
-<h2>🛍️ Catalogue de produits</h2>
-<p>Prix indicatifs en CHF. Les achats ne sont pas encore activés.</p>
-<div id="storefront" class="grid"></div>
+
+<h2>🛍️ Catalogue international</h2>
+
+<p>
+Découvrez nos outils numériques.
+Les achats en ligne seront activés ultérieurement.
+</p>
+
+<div id="storefront" class="grid">
+
+<!-- Produits visibles même sans JavaScript -->
+
+<div class="card">
+<h3>Inventaire Maison PRO Mobile V3.2</h3>
+<p>Gestion des inventaires.</p>
+<p class="price">19.90 CHF</p>
+<span class="badge">En préparation</span>
 </div>
+
+<div class="card">
+<h3>Planning chauffeurs poids lourds</h3>
+<p>Organisation des chauffeurs.</p>
+<p class="price">29.90 CHF</p>
+<span class="badge">En préparation</span>
+</div>
+
+<div class="card">
+<h3>Suivi entretien flotte</h3>
+<p>Gestion des entretiens des véhicules.</p>
+<p class="price">29.90 CHF</p>
+<span class="badge">En préparation</span>
+</div>
+
+<div class="card">
+<h3>Calculateur coûts de transport</h3>
+<p>Estimation des coûts de transport.</p>
+<p class="price">39.90 CHF</p>
+<span class="badge">En préparation</span>
+</div>
+
+<div class="card">
+<h3>Budget familial Excel</h3>
+<p>Suivi du budget familial.</p>
+<p class="price">14.90 CHF</p>
+<span class="badge">En préparation</span>
+</div>
+
+<div class="card">
+<h3>Planning de tournées</h3>
+<p>Organisation des tournées.</p>
+<p class="price">34.90 CHF</p>
+<span class="badge">En préparation</span>
+</div>
+
+<div class="card">
+<h3>Suivi carburant flotte</h3>
+<p>Gestion des consommations.</p>
+<p class="price">24.90 CHF</p>
+<span class="badge">En préparation</span>
+</div>
+
+<div class="card">
+<h3>Tableau de suivi factures</h3>
+<p>Suivi des factures.</p>
+<p class="price">19.90 CHF</p>
+<span class="badge">En préparation</span>
+</div>
+
+</div>
+
+</div>
+
 </section>
 
-<section id="agents" class="hidden">
+<!-- =========================
+     AGENTS IA
+========================= -->
+
+<section id="agents">
+
 <div class="panel">
+
 <h2>🤖 Nos agents IA</h2>
-<p>Les services IA sont actuellement en préparation.</p>
-<div id="agentList" class="grid"></div>
-</div>
-</section>
 
-<section id="dashboard" class="hidden">
+<p>
+Découvrez les futurs agents de MONEY AI BUSINESS.
+Les automatisations ne sont pas encore actives.
+</p>
 
 <div class="grid">
+
+<div class="card">
+<h3>🔎 JobAgent</h3>
+<p>Recherche d'emploi et adaptation de CV.</p>
+<span class="badge">En préparation</span>
+</div>
+
+<div class="card">
+<h3>🚛 TransportAgent</h3>
+<p>Transport et logistique.</p>
+<span class="badge">En préparation</span>
+</div>
+
+<div class="card">
+<h3>💼 SalesAgent</h3>
+<p>Prospection commerciale.</p>
+<span class="badge">En préparation</span>
+</div>
+
+<div class="card">
+<h3>📄 AdminAgent</h3>
+<p>Documents, devis et administration.</p>
+<span class="badge">En préparation</span>
+</div>
+
+<div class="card">
+<h3>📣 MarketingAgent</h3>
+<p>Marketing numérique.</p>
+<span class="badge">En préparation</span>
+</div>
+
+<div class="card">
+<h3>🌍 TranslateAgent</h3>
+<p>Traduction multilingue.</p>
+<span class="badge">En préparation</span>
+</div>
+
+<div class="card">
+<h3>🎧 SupportAgent</h3>
+<p>Assistance clientèle.</p>
+<span class="badge">En préparation</span>
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+<!-- =========================
+     TABLEAU DE BORD
+========================= -->
+
+<section id="dashboard">
+
+<div class="grid">
+
 <div class="card">
 Produits
-<strong id="count">0</strong>
+<strong id="count">8</strong>
 </div>
 
 <div class="card">
@@ -307,6 +582,7 @@ Ventes importées
 CA importé CHF
 <strong id="revenue">0.00</strong>
 </div>
+
 </div>
 
 <p class="warning">
@@ -317,10 +593,13 @@ un produit en vente.
 </p>
 
 <div class="panel">
+
 <h2>Gestion des produits</h2>
 
 <div class="scroll">
+
 <table>
+
 <thead>
 <tr>
 <th>Produit</th>
@@ -330,13 +609,17 @@ un produit en vente.
 <th>Action</th>
 </tr>
 </thead>
+
 <tbody id="products"></tbody>
+
 </table>
+
 </div>
 
 <h3>Ajouter un produit</h3>
 
 <form id="addProduct" class="form">
+
 <div>
 <label for="productName">Nom</label>
 <input id="productName" required maxlength="100">
@@ -349,15 +632,24 @@ un produit en vente.
 
 <div>
 <label for="productPrice">Prix CHF</label>
-<input id="productPrice" type="number"
-min="0" max="100000" step="0.01" required>
+<input
+  id="productPrice"
+  type="number"
+  min="0"
+  max="100000"
+  step="0.01"
+  required
+>
 </div>
 
 <button type="submit">Ajouter</button>
+
 </form>
+
 </div>
 
 <div class="panel">
+
 <h2>📊 Ventes et rapports</h2>
 
 <p>
@@ -369,39 +661,73 @@ date,produit,montant,devise,commande
 <input id="csvFile" type="file" accept=".csv,text/csv">
 
 <div class="actions">
-<button id="exportCSV" type="button">Exporter CSV</button>
+
+<button id="exportCSV" type="button">
+Exporter CSV
+</button>
+
 <button id="backup" type="button" class="secondary">
 Sauvegarder JSON
 </button>
+
 </div>
 
 <label for="restore">Restaurer JSON</label>
-<input id="restore" type="file"
-accept=".json,application/json">
+
+<input
+  id="restore"
+  type="file"
+  accept=".json,application/json"
+>
 
 <p id="notice" class="notice" aria-live="polite"></p>
+
 </div>
+
 </section>
 
-<section id="account" class="hidden">
+<!-- =========================
+     MON COMPTE
+========================= -->
+
+<section id="account">
+
 <div class="panel">
-<h2>☁️ Synchronisation Firebase</h2>
+
+<h2>👤 Mon compte</h2>
+
+<h3>☁️ Synchronisation Firebase</h3>
 
 <p id="cloudStatus" class="status" aria-live="polite">
-Connexion en attente...
+Initialisation de Firebase...
 </p>
 
 <form id="loginForm">
+
 <label for="email">Adresse e-mail</label>
-<input id="email" type="email"
-autocomplete="email" required>
+
+<input
+  id="email"
+  type="email"
+  autocomplete="email"
+  required
+>
 
 <label for="password">Mot de passe</label>
-<input id="password" type="password"
-minlength="6" autocomplete="current-password" required>
+
+<input
+  id="password"
+  type="password"
+  minlength="6"
+  autocomplete="current-password"
+  required
+>
 
 <div class="actions">
-<button type="submit">Connexion</button>
+
+<button type="submit">
+Connexion
+</button>
 
 <button id="register" type="button" class="secondary">
 Créer un compte
@@ -410,82 +736,51 @@ Créer un compte
 <button id="logout" type="button" class="danger" disabled>
 Déconnexion
 </button>
+
 </div>
+
 </form>
 
 <p id="authNotice" class="notice" aria-live="polite"></p>
+
 </div>
 
 <div class="panel">
+
 <h2>💳 Paiements internationaux</h2>
+
 <p class="warning">
 Paiements et abonnements non activés.
 Une intégration serveur sécurisée sera nécessaire.
 </p>
+
 </div>
+
 </section>
 
 </main>
 
 <footer>
-MONEY AI BUSINESS ULTIMATE<br>
-Plateforme internationale en développement<br>
+
+MONEY AI BUSINESS ULTIMATE
+
+<br>
+
+Plateforme internationale en développement
+
+<br>
+
 Aucune promesse de gains
+
 </footer>
 
-<!-- NAVIGATION INDÉPENDANTE DE FIREBASE -->
+<!-- =========================
+     JAVASCRIPT PRINCIPAL
+========================= -->
 
 <script>
-(function () {
-  "use strict";
 
-  const pages = [
-    "home",
-    "catalog",
-    "agents",
-    "dashboard",
-    "account"
-  ];
-
-  function showPage(page) {
-    pages.forEach(function(id) {
-      const section = document.getElementById(id);
-
-      if (section) {
-        section.classList.toggle("hidden", id !== page);
-      }
-    });
-
-    window.scrollTo(0, 0);
-  }
-
-  document.querySelectorAll("[data-page]").forEach(function(button) {
-    button.addEventListener("click", function() {
-      showPage(button.dataset.page);
-    });
-  });
-
-  document.getElementById("discover").addEventListener(
-    "click",
-    function() {
-      showPage("catalog");
-    }
-  );
-})();
-</script>
-
-<!-- APPLICATION ET FIREBASE -->
-
-<script type="module">
-
-const firebaseConfig = {
-  apiKey: "AIzaSyDrmbCEaGjchOoP2awofEEJjzCJgiGhsYA",
-  authDomain: "money-ai-business.firebaseapp.com",
-  projectId: "money-ai-business",
-  storageBucket: "money-ai-business.firebasestorage.app",
-  messagingSenderId: "1041347682051",
-  appId: "1:1041347682051:web:13e84c51af596f02bb1336"
-};
+"use strict";
 
 const $ = id => document.getElementById(id);
 
@@ -516,28 +811,12 @@ const defaults = [
   statut: item[3]
 }));
 
-const agents = [
-  ["🔎 JobAgent","Recherche d'emploi et CV"],
-  ["🚛 TransportAgent","Transport et logistique"],
-  ["💼 SalesAgent","Prospection commerciale"],
-  ["📄 AdminAgent","Documents et devis"],
-  ["📣 MarketingAgent","Marketing numérique"],
-  ["🌍 TranslateAgent","Traduction multilingue"],
-  ["🎧 SupportAgent","Assistance clientèle"]
-];
-
 let state = {
   products: defaults,
   sales: []
 };
 
-let auth = null;
-let db = null;
-let currentUser = null;
-let unsubscribe = null;
-let syncReady = false;
-let syncTimer = null;
-let firebase = {};
+let cloudSave = null;
 
 function validState(data) {
   return data &&
@@ -572,15 +851,15 @@ try {
     state = saved;
   }
 } catch (error) {
-  console.warn("Lecture locale impossible", error);
+  console.warn("Lecture locale impossible",error);
 }
 
 function notice(text) {
   $("notice").textContent = text;
 }
 
-function cloudStatus(text) {
-  $("cloudStatus").textContent = text;
+function money(value) {
+  return Number(value || 0).toFixed(2);
 }
 
 function escapeHTML(value) {
@@ -593,11 +872,7 @@ function escapeHTML(value) {
   })[char]);
 }
 
-function money(value) {
-  return Number(value || 0).toFixed(2);
-}
-
-function localSave() {
+function save() {
   try {
     localStorage.setItem(
       STORAGE_KEY,
@@ -606,38 +881,14 @@ function localSave() {
   } catch (error) {
     notice("Stockage local indisponible.");
   }
+
+  if (typeof cloudSave === "function") {
+    cloudSave();
+  }
 }
 
-function save() {
-  localSave();
+function render() {
 
-  if (!currentUser || !syncReady || !db) return;
-
-  clearTimeout(syncTimer);
-
-  syncTimer = setTimeout(async () => {
-    try {
-      await firebase.setDoc(
-        firebase.doc(
-          db,
-          "users",
-          currentUser.uid,
-          "private",
-          "dashboard"
-        ),
-        state
-      );
-
-      cloudStatus("✅ Synchronisation effectuée");
-    } catch (error) {
-      cloudStatus(
-        "Erreur de synchronisation : " + error.message
-      );
-    }
-  }, 700);
-}
-
-function renderProducts() {
   const table = $("products");
   const storefront = $("storefront");
 
@@ -645,6 +896,7 @@ function renderProducts() {
   storefront.replaceChildren();
 
   state.products.forEach(product => {
+
     const row = document.createElement("tr");
 
     row.innerHTML = `
@@ -671,7 +923,7 @@ function renderProducts() {
       select.appendChild(option);
     });
 
-    select.addEventListener("change", event => {
+    select.addEventListener("change",event => {
       product.statut = event.target.value;
       save();
       render();
@@ -714,28 +966,6 @@ function renderProducts() {
 
     storefront.appendChild(card);
   });
-}
-
-function renderAgents() {
-  const container = $("agentList");
-  container.replaceChildren();
-
-  agents.forEach(([name,description]) => {
-    const card = document.createElement("article");
-    card.className = "card";
-
-    card.innerHTML = `
-      <h3>${escapeHTML(name)}</h3>
-      <p>${escapeHTML(description)}</p>
-      <span class="badge">En préparation</span>
-    `;
-
-    container.appendChild(card);
-  });
-}
-
-function render() {
-  renderProducts();
 
   $("count").textContent = state.products.length;
 
@@ -748,12 +978,12 @@ function render() {
 
   const revenue = state.sales
     .filter(s => s.devise === "CHF")
-    .reduce((total,s) => total + s.montant, 0);
+    .reduce((total,s) => total + s.montant,0);
 
   $("revenue").textContent = money(revenue);
 }
 
-$("addProduct").addEventListener("submit", event => {
+$("addProduct").addEventListener("submit",event => {
   event.preventDefault();
 
   const nom = $("productName").value.trim();
@@ -761,9 +991,11 @@ $("addProduct").addEventListener("submit", event => {
   const prix = Number($("productPrice").value);
 
   if (
-    !nom || !categorie ||
+    !nom ||
+    !categorie ||
     !Number.isFinite(prix) ||
-    prix < 0 || prix > 100000
+    prix < 0 ||
+    prix > 100000
   ) {
     notice("Vérifiez les informations.");
     return;
@@ -784,23 +1016,31 @@ $("addProduct").addEventListener("submit", event => {
   notice("Produit ajouté.");
 });
 
-function downloadFile(filename, content, type) {
-  const blob = new Blob([content], {type});
+function downloadFile(filename,content,type) {
+
+  const blob = new Blob([content],{type});
+
   const url = URL.createObjectURL(blob);
+
   const link = document.createElement("a");
 
   link.href = url;
   link.download = filename;
 
   document.body.appendChild(link);
+
   link.click();
   link.remove();
 
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  },2000);
 }
 
 function parseCSV(text) {
-  const clean = text.replace(/^\uFEFF/, "");
+
+  const clean = text.replace(/^\uFEFF/,"");
+
   const firstLine = clean.split(/\r?\n/)[0];
 
   const delimiter =
@@ -809,52 +1049,76 @@ function parseCSV(text) {
       ? ";" : ",";
 
   const rows = [];
+
   let row = [];
   let field = "";
   let quoted = false;
 
-  for (let i = 0; i < clean.length; i++) {
+  for (let i=0;i<clean.length;i++) {
+
     const char = clean[i];
 
     if (char === '"') {
-      if (quoted && clean[i + 1] === '"') {
+
+      if (quoted && clean[i+1] === '"') {
         field += '"';
         i++;
       } else {
         quoted = !quoted;
       }
+
     } else if (!quoted && char === delimiter) {
+
       row.push(field);
       field = "";
+
     } else if (
       !quoted &&
       (char === "\n" || char === "\r")
     ) {
-      if (char === "\r" && clean[i + 1] === "\n") i++;
+
+      if (char === "\r" && clean[i+1] === "\n") {
+        i++;
+      }
 
       row.push(field);
       field = "";
 
-      if (row.some(v => v.trim())) rows.push(row);
+      if (row.some(v => v.trim())) {
+        rows.push(row);
+      }
+
       row = [];
+
     } else {
       field += char;
     }
   }
 
-  if (quoted) throw Error("CSV invalide.");
+  if (quoted) {
+    throw Error("CSV invalide.");
+  }
 
   row.push(field);
-  if (row.some(v => v.trim())) rows.push(row);
 
-  if (rows.length < 2) throw Error("CSV vide.");
+  if (row.some(v => v.trim())) {
+    rows.push(row);
+  }
+
+  if (rows.length < 2) {
+    throw Error("CSV vide.");
+  }
 
   const columns = rows.shift().map(
     v => v.trim().toLowerCase()
   );
 
   for (const column of [
-    "date","produit","montant","devise","commande"
+    "date",
+    "produit",
+    "montant",
+    "devise",
+    "commande"
   ]) {
     if (!columns.includes(column)) {
       throw Error("Colonne manquante : " + column);
@@ -862,6 +1126,7 @@ function parseCSV(text) {
   }
 
   return rows.map(values => {
+
     const sale = {};
 
     columns.forEach((column,index) => {
@@ -869,10 +1134,11 @@ function parseCSV(text) {
     });
 
     sale.montant = Number(
-      sale.montant.replace(",", ".")
+      sale.montant.replace(",",".")
     );
 
     return sale;
+
   }).filter(sale =>
     Number.isFinite(sale.montant) &&
     Math.abs(sale.montant) <= 10000000 &&
@@ -883,8 +1149,10 @@ function parseCSV(text) {
   );
 }
 
-$("csvFile").addEventListener("change", async event => {
+$("csvFile").addEventListener("change",async event => {
+
   const file = event.target.files[0];
+
   if (!file) return;
 
   if (file.size > 2000000) {
@@ -893,6 +1161,7 @@ $("csvFile").addEventListener("change", async event => {
   }
 
   try {
+
     const imported = parseCSV(await file.text());
 
     const existing = new Set(
@@ -902,6 +1171,7 @@ $("csvFile").addEventListener("change", async event => {
     let count = 0;
 
     for (const sale of imported) {
+
       if (!existing.has(sale.commande)) {
         state.sales.push(sale);
         existing.add(sale.commande);
@@ -912,86 +1182,4 @@ $("csvFile").addEventListener("change", async event => {
     save();
     render();
 
-    notice(count + " vente(s) importée(s).");
-  } catch (error) {
-    notice(error.message);
-  }
-
-  event.target.value = "";
-});
-
-$("exportCSV").addEventListener("click", () => {
-  const rows = [
-    ["Date","Commande","Produit","Montant","Devise"],
-    ...state.sales.map(s => [
-      s.date,s.commande,s.produit,s.montant,s.devise
-    ])
-  ];
-
-  const quote = v =>
-    '"' + String(v).replace(/"/g, '""') + '"';
-
-  const content = "\uFEFF" +
-    rows.map(r => r.map(quote).join(";")).join("\r\n");
-
-  downloadFile(
-    "ventes_ultimate.csv",
-    content,
-    "text/csv;charset=utf-8"
-  );
-
-  notice("Rapport exporté.");
-});
-
-$("backup").addEventListener("click", () => {
-  downloadFile(
-    "sauvegarde_ultimate.json",
-    JSON.stringify(state, null, 2),
-    "application/json"
-  );
-
-  notice("Sauvegarde exportée.");
-});
-
-$("restore").addEventListener("change", async event => {
-  const file = event.target.files[0];
-  if (!file) return;
-
-  if (file.size > 2000000) {
-    notice("Fichier trop volumineux.");
-    return;
-  }
-
-  try {
-    const imported = JSON.parse(await file.text());
-
-    if (!validState(imported)) {
-      throw Error("Sauvegarde invalide.");
-    }
-
-    if (!confirm("Remplacer les données actuelles ?")) {
-      return;
-    }
-
-    state = imported;
-    save();
-    render();
-
-    notice("Sauvegarde restaurée.");
-  } catch (error) {
-    notice(error.message);
-  }
-
-  event.target.value = "";
-});
-
-const translations = {
-  fr: [
-    "Solutions digitales et agents IA pour le monde entier",
-    "Développez votre activité avec l'intelligence artificielle",
-    "Découvrez nos outils numériques et nos futurs agents IA.",
-    "Découvrir nos offres"
-  ],
-  en: [
-    "Digital solutions and AI agents worldwide",
-    "Grow your busine
+    notice(c
