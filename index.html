@@ -12,15 +12,22 @@
   background: #eef3f8;
   color: #14273b;
 }
+
 * { box-sizing: border-box; }
+
 body { margin: 0; }
+
 header {
   background: linear-gradient(120deg,#10233e,#087e8b);
   color: white;
   padding: 25px 15px;
   text-align: center;
 }
-h1 { font-size: clamp(24px,5vw,36px); }
+
+h1 {
+  font-size: clamp(24px,5vw,36px);
+}
+
 nav {
   display: flex;
   flex-wrap: wrap;
@@ -28,6 +35,7 @@ nav {
   gap: 10px;
   margin-top: 20px;
 }
+
 button {
   background: #087e8b;
   color: white;
@@ -36,25 +44,31 @@ button {
   padding: 12px 15px;
   cursor: pointer;
   font-weight: bold;
+  touch-action: manipulation;
 }
+
 button:disabled {
   opacity: .5;
   cursor: not-allowed;
 }
+
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
   outline: 3px solid #ffbf47;
 }
+
 nav button {
   background: #ffffff25;
   border: 1px solid #ffffff55;
 }
+
 main {
   max-width: 1150px;
   margin: auto;
   padding: 15px;
 }
+
 .hero {
   background: linear-gradient(120deg,#103251,#067c9a);
   color: white;
@@ -62,35 +76,45 @@ main {
   text-align: center;
   border-radius: 15px;
 }
-.hero h2 { font-size: clamp(25px,5vw,42px); }
+
+.hero h2 {
+  font-size: clamp(25px,5vw,42px);
+}
+
 .hero p {
   font-size: 18px;
   line-height: 1.6;
 }
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
   gap: 15px;
   margin: 20px 0;
 }
+
 .card,.panel {
   background: white;
   padding: 20px;
   border-radius: 14px;
   box-shadow: 0 3px 12px #00000012;
 }
+
 .panel { margin: 20px 0; }
+
 .card strong {
   display: block;
   font-size: 28px;
   color: #087e8b;
   margin-top: 10px;
 }
+
 .price {
   font-size: 24px;
   color: #087e8b;
   font-weight: bold;
 }
+
 .badge {
   display: inline-block;
   background: #dff6fa;
@@ -99,6 +123,7 @@ main {
   border-radius: 20px;
   font-size: 12px;
 }
+
 input,select {
   width: 100%;
   padding: 11px;
@@ -106,57 +131,73 @@ input,select {
   border: 1px solid #9cb2c5;
   border-radius: 8px;
 }
+
 label {
   display: block;
   margin-top: 10px;
   font-weight: bold;
 }
+
 .form {
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(170px,1fr));
   gap: 12px;
 }
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin: 15px 0;
 }
+
 .scroll { overflow-x: auto; }
+
 table {
   width: 100%;
   min-width: 650px;
   border-collapse: collapse;
 }
+
 th,td {
   padding: 12px;
   border-bottom: 1px solid #ddd;
   text-align: left;
 }
+
 th { background: #eaf5f5; }
-.hidden { display: none; }
+
+.hidden { display: none !important; }
+
 .warning {
   background: #fff3d6;
   color: #6e4800;
   padding: 15px;
   border-radius: 10px;
 }
+
 .status {
   background: #e7f6fa;
+  color: #075469;
   padding: 12px;
   border-radius: 10px;
 }
+
 .danger { background: #a42c42; }
 .secondary { background: #314d67; }
+
 .notice {
   color: #087e8b;
   font-weight: bold;
+  overflow-wrap: anywhere;
 }
+
 footer {
   text-align: center;
   padding: 25px;
   color: #526779;
 }
+
 @media(max-width:480px) {
   main { padding: 10px; }
   .hero { padding: 25px 15px; }
@@ -169,6 +210,7 @@ footer {
 
 <header>
 <h1>⚡ MONEY AI BUSINESS ULTIMATE</h1>
+
 <p id="subtitle">
 Solutions digitales et agents IA pour le monde entier
 </p>
@@ -182,11 +224,11 @@ Solutions digitales et agents IA pour le monde entier
 </select>
 
 <nav>
-<button data-page="home">Accueil</button>
-<button data-page="catalog">Catalogue</button>
-<button data-page="agents">Agents IA</button>
-<button data-page="dashboard">Tableau de bord</button>
-<button data-page="account">Mon compte</button>
+<button type="button" data-page="home">Accueil</button>
+<button type="button" data-page="catalog">Catalogue</button>
+<button type="button" data-page="agents">Agents IA</button>
+<button type="button" data-page="dashboard">Tableau de bord</button>
+<button type="button" data-page="account">Mon compte</button>
 </nav>
 </header>
 
@@ -197,12 +239,16 @@ Solutions digitales et agents IA pour le monde entier
 <h2 id="heroTitle">
 Développez votre activité avec l'intelligence artificielle
 </h2>
+
 <p id="heroText">
 MONEY AI BUSINESS accompagne les entreprises
 et les indépendants avec des outils numériques,
 des solutions de gestion et des agents IA.
 </p>
-<button id="discover">Découvrir nos offres</button>
+
+<button type="button" id="discover">
+Découvrir nos offres
+</button>
 </div>
 
 <div class="grid">
@@ -210,10 +256,12 @@ des solutions de gestion et des agents IA.
 <h3>🌍 International</h3>
 <p>Solutions numériques accessibles dans le monde entier.</p>
 </div>
+
 <div class="card">
 <h3>🚛 Transport</h3>
 <p>Planification, gestion de flotte et calcul des coûts.</p>
 </div>
+
 <div class="card">
 <h3>🤖 Intelligence artificielle</h3>
 <p>Agents IA et automatisations en préparation.</p>
@@ -241,16 +289,20 @@ des solutions de gestion et des agents IA.
 
 <div class="grid">
 <div class="card">
-Produits <strong id="count">0</strong>
+Produits
+<strong id="count">0</strong>
 </div>
+
 <div class="card">
 Produits marqués publiés
 <strong id="published">0</strong>
 </div>
+
 <div class="card">
 Ventes importées
 <strong id="sales">0</strong>
 </div>
+
 <div class="card">
 CA importé CHF
 <strong id="revenue">0.00</strong>
@@ -260,11 +312,13 @@ CA importé CHF
 <p class="warning">
 Les ventes sont importées manuellement.
 Le tableau de bord ne vérifie pas les paiements.
-Le statut « Publié » ne met pas un produit en vente.
+Le statut « Publié » ne met pas automatiquement
+un produit en vente.
 </p>
 
 <div class="panel">
 <h2>Gestion des produits</h2>
+
 <div class="scroll">
 <table>
 <thead>
@@ -281,26 +335,31 @@ Le statut « Publié » ne met pas un produit en vente.
 </div>
 
 <h3>Ajouter un produit</h3>
+
 <form id="addProduct" class="form">
 <div>
 <label for="productName">Nom</label>
 <input id="productName" required maxlength="100">
 </div>
+
 <div>
 <label for="productCategory">Catégorie</label>
 <input id="productCategory" required maxlength="40">
 </div>
+
 <div>
 <label for="productPrice">Prix CHF</label>
 <input id="productPrice" type="number"
 min="0" max="100000" step="0.01" required>
 </div>
+
 <button type="submit">Ajouter</button>
 </form>
 </div>
 
 <div class="panel">
 <h2>📊 Ventes et rapports</h2>
+
 <p>
 Format CSV :
 date,produit,montant,devise,commande
@@ -310,9 +369,7 @@ date,produit,montant,devise,commande
 <input id="csvFile" type="file" accept=".csv,text/csv">
 
 <div class="actions">
-<button id="exportCSV" type="button">
-Exporter CSV
-</button>
+<button id="exportCSV" type="button">Exporter CSV</button>
 <button id="backup" type="button" class="secondary">
 Sauvegarder JSON
 </button>
@@ -329,6 +386,7 @@ accept=".json,application/json">
 <section id="account" class="hidden">
 <div class="panel">
 <h2>☁️ Synchronisation Firebase</h2>
+
 <p id="cloudStatus" class="status" aria-live="polite">
 Connexion en attente...
 </p>
@@ -344,9 +402,11 @@ minlength="6" autocomplete="current-password" required>
 
 <div class="actions">
 <button type="submit">Connexion</button>
+
 <button id="register" type="button" class="secondary">
 Créer un compte
 </button>
+
 <button id="logout" type="button" class="danger" disabled>
 Déconnexion
 </button>
@@ -373,11 +433,50 @@ Plateforme internationale en développement<br>
 Aucune promesse de gains
 </footer>
 
-<script type="module">
+<!-- NAVIGATION INDÉPENDANTE DE FIREBASE -->
 
-// ===================================
-// FIREBASE : TON PROJET
-// ===================================
+<script>
+(function () {
+  "use strict";
+
+  const pages = [
+    "home",
+    "catalog",
+    "agents",
+    "dashboard",
+    "account"
+  ];
+
+  function showPage(page) {
+    pages.forEach(function(id) {
+      const section = document.getElementById(id);
+
+      if (section) {
+        section.classList.toggle("hidden", id !== page);
+      }
+    });
+
+    window.scrollTo(0, 0);
+  }
+
+  document.querySelectorAll("[data-page]").forEach(function(button) {
+    button.addEventListener("click", function() {
+      showPage(button.dataset.page);
+    });
+  });
+
+  document.getElementById("discover").addEventListener(
+    "click",
+    function() {
+      showPage("catalog");
+    }
+  );
+})();
+</script>
+
+<!-- APPLICATION ET FIREBASE -->
+
+<script type="module">
 
 const firebaseConfig = {
   apiKey: "AIzaSyDrmbCEaGjchOoP2awofEEJjzCJgiGhsYA",
@@ -388,23 +487,19 @@ const firebaseConfig = {
   appId: "1:1041347682051:web:13e84c51af596f02bb1336"
 };
 
-let auth = null;
-let db = null;
-let currentUser = null;
-let unsubscribe = null;
-let syncReady = false;
-let syncTimer = null;
-let firebaseFunctions = {};
-
 const $ = id => document.getElementById(id);
+
 const STORAGE_KEY = "mai_ultimate_v1";
 
 const statuses = [
-  "Idée", "Brouillon", "À vérifier",
-  "Approuvé", "Publié"
+  "Idée",
+  "Brouillon",
+  "À vérifier",
+  "Approuvé",
+  "Publié"
 ];
 
-const defaultProducts = [
+const defaults = [
   ["Inventaire Maison PRO Mobile V3.2","Maison",19.90,"Brouillon"],
   ["Planning chauffeurs poids lourds","Transport",29.90,"Idée"],
   ["Suivi entretien flotte","Transport",29.90,"Idée"],
@@ -421,7 +516,7 @@ const defaultProducts = [
   statut: item[3]
 }));
 
-const agentNames = [
+const agents = [
   ["🔎 JobAgent","Recherche d'emploi et CV"],
   ["🚛 TransportAgent","Transport et logistique"],
   ["💼 SalesAgent","Prospection commerciale"],
@@ -432,9 +527,17 @@ const agentNames = [
 ];
 
 let state = {
-  products: defaultProducts,
+  products: defaults,
   sales: []
 };
+
+let auth = null;
+let db = null;
+let currentUser = null;
+let unsubscribe = null;
+let syncReady = false;
+let syncTimer = null;
+let firebase = {};
 
 function validState(data) {
   return data &&
@@ -464,9 +567,12 @@ try {
   const saved = JSON.parse(
     localStorage.getItem(STORAGE_KEY) || "null"
   );
-  if (validState(saved)) state = saved;
+
+  if (validState(saved)) {
+    state = saved;
+  }
 } catch (error) {
-  console.warn(error);
+  console.warn("Lecture locale impossible", error);
 }
 
 function notice(text) {
@@ -475,6 +581,20 @@ function notice(text) {
 
 function cloudStatus(text) {
   $("cloudStatus").textContent = text;
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+function money(value) {
+  return Number(value || 0).toFixed(2);
 }
 
 function localSave() {
@@ -497,10 +617,8 @@ function save() {
 
   syncTimer = setTimeout(async () => {
     try {
-      const {doc,setDoc} = firebaseFunctions;
-
-      await setDoc(
-        doc(
+      await firebase.setDoc(
+        firebase.doc(
           db,
           "users",
           currentUser.uid,
@@ -516,53 +634,8 @@ function save() {
         "Erreur de synchronisation : " + error.message
       );
     }
-  },700);
+  }, 700);
 }
-
-function escapeHTML(value) {
-  return String(value).replace(
-    /[&<>"']/g,
-    char => ({
-      "&":"&amp;",
-      "<":"&lt;",
-      ">":"&gt;",
-      '"':"&quot;",
-      "'":"&#39;"
-    })[char]
-  );
-}
-
-function money(value) {
-  return Number(value || 0).toFixed(2);
-}
-
-// ===================================
-// NAVIGATION
-// ===================================
-
-function showPage(page) {
-  ["home","catalog","agents","dashboard","account"]
-    .forEach(id => {
-      $(id).classList.toggle("hidden",id !== page);
-    });
-
-  window.scrollTo(0,0);
-}
-
-document.querySelectorAll("[data-page]")
-  .forEach(button => {
-    button.addEventListener("click",() => {
-      showPage(button.dataset.page);
-    });
-  });
-
-$("discover").addEventListener("click",() => {
-  showPage("catalog");
-});
-
-// ===================================
-// CATALOGUE
-// ===================================
 
 function renderProducts() {
   const table = $("products");
@@ -590,20 +663,23 @@ function renderProducts() {
 
     statuses.forEach(status => {
       const option = document.createElement("option");
+
       option.value = status;
       option.textContent = status;
       option.selected = product.statut === status;
+
       select.appendChild(option);
     });
 
-    select.addEventListener("change",event => {
+    select.addEventListener("change", event => {
       product.statut = event.target.value;
       save();
       render();
     });
 
-    row.querySelector(".remove")
-      .addEventListener("click",() => {
+    row.querySelector(".remove").addEventListener(
+      "click",
+      () => {
         if (!confirm("Retirer ce produit ?")) return;
 
         state.products = state.products.filter(
@@ -612,7 +688,8 @@ function renderProducts() {
 
         save();
         render();
-      });
+      }
+    );
 
     table.appendChild(row);
 
@@ -643,7 +720,7 @@ function renderAgents() {
   const container = $("agentList");
   container.replaceChildren();
 
-  agentNames.forEach(([name,description]) => {
+  agents.forEach(([name,description]) => {
     const card = document.createElement("article");
     card.className = "card";
 
@@ -671,16 +748,12 @@ function render() {
 
   const revenue = state.sales
     .filter(s => s.devise === "CHF")
-    .reduce((total,s) => total + s.montant,0);
+    .reduce((total,s) => total + s.montant, 0);
 
   $("revenue").textContent = money(revenue);
 }
 
-// ===================================
-// AJOUT PRODUIT
-// ===================================
-
-$("addProduct").addEventListener("submit",event => {
+$("addProduct").addEventListener("submit", event => {
   event.preventDefault();
 
   const nom = $("productName").value.trim();
@@ -711,12 +784,8 @@ $("addProduct").addEventListener("submit",event => {
   notice("Produit ajouté.");
 });
 
-// ===================================
-// TÉLÉCHARGEMENTS
-// ===================================
-
-function downloadFile(filename,content,type) {
-  const blob = new Blob([content],{type});
+function downloadFile(filename, content, type) {
+  const blob = new Blob([content], {type});
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
 
@@ -727,15 +796,11 @@ function downloadFile(filename,content,type) {
   link.click();
   link.remove();
 
-  setTimeout(() => URL.revokeObjectURL(url),2000);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-// ===================================
-// CSV
-// ===================================
-
 function parseCSV(text) {
-  const clean = text.replace(/^\uFEFF/,"");
+  const clean = text.replace(/^\uFEFF/, "");
   const firstLine = clean.split(/\r?\n/)[0];
 
   const delimiter =
@@ -748,11 +813,11 @@ function parseCSV(text) {
   let field = "";
   let quoted = false;
 
-  for (let i=0;i<clean.length;i++) {
+  for (let i = 0; i < clean.length; i++) {
     const char = clean[i];
 
     if (char === '"') {
-      if (quoted && clean[i+1] === '"') {
+      if (quoted && clean[i + 1] === '"') {
         field += '"';
         i++;
       } else {
@@ -761,8 +826,11 @@ function parseCSV(text) {
     } else if (!quoted && char === delimiter) {
       row.push(field);
       field = "";
-    } else if (!quoted && (char === "\n" || char === "\r")) {
-      if (char === "\r" && clean[i+1] === "\n") i++;
+    } else if (
+      !quoted &&
+      (char === "\n" || char === "\r")
+    ) {
+      if (char === "\r" && clean[i + 1] === "\n") i++;
 
       row.push(field);
       field = "";
@@ -801,7 +869,7 @@ function parseCSV(text) {
     });
 
     sale.montant = Number(
-      sale.montant.replace(",",".")
+      sale.montant.replace(",", ".")
     );
 
     return sale;
@@ -815,7 +883,7 @@ function parseCSV(text) {
   );
 }
 
-$("csvFile").addEventListener("change",async event => {
+$("csvFile").addEventListener("change", async event => {
   const file = event.target.files[0];
   if (!file) return;
 
@@ -852,7 +920,7 @@ $("csvFile").addEventListener("change",async event => {
   event.target.value = "";
 });
 
-$("exportCSV").addEventListener("click",() => {
+$("exportCSV").addEventListener("click", () => {
   const rows = [
     ["Date","Commande","Produit","Montant","Devise"],
     ...state.sales.map(s => [
@@ -861,7 +929,7 @@ $("exportCSV").addEventListener("click",() => {
   ];
 
   const quote = v =>
-    '"' + String(v).replace(/"/g,'""') + '"';
+    '"' + String(v).replace(/"/g, '""') + '"';
 
   const content = "\uFEFF" +
     rows.map(r => r.map(quote).join(";")).join("\r\n");
@@ -875,21 +943,17 @@ $("exportCSV").addEventListener("click",() => {
   notice("Rapport exporté.");
 });
 
-// ===================================
-// SAUVEGARDE JSON
-// ===================================
-
-$("backup").addEventListener("click",() => {
+$("backup").addEventListener("click", () => {
   downloadFile(
     "sauvegarde_ultimate.json",
-    JSON.stringify(state,null,2),
+    JSON.stringify(state, null, 2),
     "application/json"
   );
 
   notice("Sauvegarde exportée.");
 });
 
-$("restore").addEventListener("change",async event => {
+$("restore").addEventListener("change", async event => {
   const file = event.target.files[0];
   if (!file) return;
 
@@ -921,12 +985,13 @@ $("restore").addEventListener("change",async event => {
   event.target.value = "";
 });
 
-// ===================================
-// LANGUES
-// ===================================
-
 const translations = {
   fr: [
     "Solutions digitales et agents IA pour le monde entier",
     "Développez votre activité avec l'intelligence artificielle",
-    "Découvrez nos outils nu
+    "Découvrez nos outils numériques et nos futurs agents IA.",
+    "Découvrir nos offres"
+  ],
+  en: [
+    "Digital solutions and AI agents worldwide",
+    "Grow your busine
