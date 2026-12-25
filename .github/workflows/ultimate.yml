@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   rapport-quotidien:
-    name: Generer le rapport quotidien
+    name: Generer et envoyer le rapport quotidien
 
     runs-on: ubuntu-latest
 
@@ -32,6 +32,7 @@ jobs:
           python-version: '3.12'
 
       - name: Verifier les fichiers necessaires
+        shell: bash
         run: |
           echo "Verification de MONEY AI BUSINESS ULTIMATE"
 
@@ -56,8 +57,12 @@ jobs:
           python scripts/weekly.py
 
       - name: Verifier le rapport
+        shell: bash
         run: |
-          test -f rapports/rapport.md
+          test -s rapports/rapport.md || {
+            echo "ERREUR : rapport absent ou vide"
+            exit 1
+          }
 
           echo "Rapport genere avec succes"
 
@@ -69,7 +74,107 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+      - name: Verifier la configuration Gmail
+        shell: bash
+        env:
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: |
+          if [ -z "$GMAIL_APP_PASSWORD" ]; then
+            echo "ERREUR : secret GMAIL_APP_PASSWORD absent"
+            exit 1
+          fi
+
+          echo "Configuration Gmail presente"
+
+      - name: Envoyer le rapport par Gmail
+        env:
+          GMAIL_USER: armendhajrulahu@gmail.com
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          EMAIL_DESTINATAIRE: armendhaj@hotmail.ch
+        run: |
+          python - <<'PY'
+          import os
+          import ssl
+          import smtplib
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from email.message import EmailMessage
+          from pathlib import Path
+
+          expediteur = os.environ["GMAIL_USER"]
+          destinataire = os.environ["EMAIL_DESTINATAIRE"]
+          mot_de_passe = os.environ["GMAIL_APP_PASSWORD"]
+
+          fichier = Path("rapports/rapport.md")
+
+          if not fichier.is_file():
+              raise FileNotFoundError("Rapport introuvable")
+
+          contenu = fichier.read_text(encoding="utf-8")
+
+          if not contenu.strip():
+              raise ValueError("Le rapport est vide")
+
+          maintenant = datetime.now(
+              ZoneInfo("Europe/Zurich")
+          )
+
+          date = maintenant.strftime("%d.%m.%Y")
+
+          message = EmailMessage()
+
+          message["From"] = expediteur
+          message["To"] = destinataire
+
+          message["Subject"] = (
+              "MONEY AI BUSINESS ULTIMATE "
+              f"- Rapport quotidien - {date}"
+          )
+
+          message.set_content(
+              "Bonjour Armend,\n\n"
+              "Voici ton rapport quotidien "
+              "MONEY AI BUSINESS ULTIMATE.\n\n"
+              "Le rapport complet est joint "
+              "a cet e-mail.\n\n"
+              "Ce rapport presente les informations "
+              "actuellement disponibles dans "
+              "ton catalogue.\n\n"
+              "Les revenus ne sont pas garantis "
+              "et les ventes reelles doivent "
+              "etre verifiees.\n\n"
+              "MONEY AI BUSINESS ULTIMATE"
+          )
+
+          message.add_attachment(
+              contenu.encode("utf-8"),
+              maintype="text",
+              subtype="markdown",
+              filename="rapport.md"
+          )
+
+          contexte = ssl.create_default_context()
+
+          with smtplib.SMTP_SSL(
+              "smtp.gmail.com",
+              465,
+              context=contexte,
+              timeout=30
+          ) as serveur:
+              serveur.login(
+                  expediteur,
+                  mot_de_passe
+              )
+
+              serveur.send_message(message)
+
+          print(
+              "Rapport transmis au serveur Gmail "
+              f"pour {destinataire}"
+          )
+          PY
+
       - name: Confirmation
         run: |
           echo "MONEY AI BUSINESS ULTIMATE"
-          echo "Rapport quotidien termine"
+          echo "Rapport genere et envoi SMTP effectue"
