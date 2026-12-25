@@ -1,0 +1,167 @@
+[
+  {
+    "id": 1,
+    "nom": "Inventaire Maison PRO Mobile V3.2",
+    "categorie": "Maison",
+    "prix": 19.90,
+    "devise": "CHF",
+    "statut": "Brouillon",
+    "description": "Tableau Excel de gestion des biens personnels avec 200 lignes, calculs automatiques, alertes et tableau de bord.",
+    "format": "XLSX",
+    "plateforme": "Payhip"
+  },
+  {
+    "id": 2,
+    "nom": "Planning chauffeurs poids lourds PRO",
+    "categorie": "Transport",
+    "prix": 29.90,
+    "devise": "CHF",
+    "statut": "Idée",
+    "description": "Planning Excel pour organiser les chauffeurs, véhicules, horaires et missions.",
+    "format": "XLSX",
+    "plateforme": "Payhip"
+  },
+  {
+    "id": 3,
+    "nom": "Suivi entretien flotte de véhicules",
+    "categorie": "Transport",
+    "prix": 29.90,
+    "devise": "CHF",
+    "statut": "Idée",
+    "description": "Outil de suivi des entretiens, contrôles techniques, kilométrages et échéances.",
+    "format": "XLSX",
+    "plateforme": "Payhip"
+  },
+  {
+    "id": 4,
+    "nom": "Calculateur coûts de transport Suisse",
+    "categorie": "Transport",
+    "prix": 39.90,
+    "devise": "CHF",
+    "statut": "Idée",
+    "description": "Calculateur Excel des coûts kilométriques, carburant, personnel et rentabilité des transports.",
+    "format": "XLSX",
+    "plateforme": "Payhip"
+  },
+  {
+    "id": 5,
+    "nom": "Budget familial intelligent",
+    "categorie": "Finance personnelle",
+    "prix": 14.90,
+    "devise": "CHF",
+    "statut": "Idée",
+    "description": "Tableau Excel pour suivre les revenus, dépenses, économies et budgets mensuels.",
+    "format": "XLSX",
+    "plateforme": "Payhip"
+  },
+  {
+    "id": 6,
+    "nom": "Planning de tournées transport",
+    "categorie": "Transport",
+    "prix": 34.90,
+    "devise": "CHF",
+    "statut": "Idée",
+    "description": "Planning des tournées, livraisons, destinations, chauffeurs et véhicules.",
+    "format": "XLSX",
+    "plateforme": "Payhip"
+  },
+  {
+    "id": 7,
+    "nom": "Suivi consommation carburant",
+    "categorie": "Transport",
+    "prix": 24.90,
+    "devise": "CHF",
+    "statut": "Idée",
+    "description": "Suivi des pleins, consommations, kilomètres parcourus et dépenses de carburant.",
+    "format": "XLSX",
+    "plateforme": "Payhip"
+  },
+  {
+    "id": 8,
+    "nom": "Gestion factures indépendants",
+    "categorie": "Entreprise",
+    "prix": 19.90,
+    "devise": "CHF",
+    "statut": "Idée",
+    "description": "Tableau Excel pour enregistrer les factures, échéances, paiements et montants dus.",
+    "format": "XLSX",
+    "plateforme": "Payhip"
+  },
+  {
+    "id": 9,
+    "nom": "Gestion heures chauffeurs",
+    "categorie": "Transport",
+    "prix": 29.90,
+    "devise": "CHF",
+    "statut": "Idée",
+    "description": "Tableau de suivi des heures de travail, pauses et activités des chauffeurs.",
+    "format": "XLSX",
+    "plateforme": "Payhip"
+  },
+  {
+    "id": 10,
+    "nom": "Gestion parc machines chantier",
+    "categorie": "Construction",
+    "prix": 34.90,
+    "devise": "CHF",
+    "statut": "Idée",
+    "description": "Inventaire des machines, heures de fonctionnement, entretiens et dépenses.",
+    "format": "XLSX",
+    "plateforme": "Payhip"
+  },
+  {
+    "id": 11,
+    "nom": "Tableau de bord PME Suisse",
+    "categorie": "Entreprise",
+    "prix": 39.90,
+    "devise": "CHF",
+    "statut": "Idée",
+    "description": "Suivi du chiffre d'affaires, des charges, de la trésorerie et des indicateurs commerciaux.",
+    "format": "XLSX",
+    "plateforme": "Payhip"
+  },
+  {
+    "id": 12,
+    "nom": "Gestion stock entreprise",
+    "categorie": "Entreprise",
+    "prix": 24.90,
+    "devise": "CHF",
+    "statut": "Idée",
+    "description": "Gestion des entrées, sorties, quantités disponibles et alertes de stock.",
+    "format": "XLSX",
+    "plateforme": "Payhip"
+  },
+  {
+    "id": 13,
+    "nom": "Organisation familiale PRO",
+    "categorie": "Maison",
+    "prix": 14.90,
+    "devise": "CHF",
+    "statut": "Idée",
+    "description": "Planning familial, tâches ménagères, rendez-vous et organisation quotidienne.",
+    "format": "XLSX",
+    "plateforme": "Payhip"
+  },
+  {
+    "id": 14,
+    "nom": "Gestion entretien automobile",
+    "categorie": "Automobile",
+    "prix": 14.90,
+    "devise": "CHF",
+    "statut": "Idée",
+    "description": "Suivi des entretiens automobiles, réparations, kilométrages et coûts.",
+    "format": "XLSX",
+    "plateforme": "Payhip"
+  },
+  {
+    "id": 15,
+    "nom": "Planning personnel hebdomadaire",
+    "categorie": "Productivité",
+    "prix": 9.90,
+    "devise": "CHF",
+    "statut": "Idée",
+    "description": "Planning Excel pour organiser les tâches, priorités et objectifs de la semaine.",
+    "format": "XLSX",
+    "plateforme": "Payhip"
+  }
+]
