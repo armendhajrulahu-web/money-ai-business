@@ -2,6 +2,7 @@
 <html lang="fr">
 
 <head>
+
 <meta charset="UTF-8">
 
 <meta
@@ -79,7 +80,15 @@ main:not(:has(> section:target)) > #home {
   display: block;
 }
 
+/* ADMINISTRATION */
+
 #dashboard:not(.admin-allowed) {
+  display: none !important;
+}
+
+/* ESPACE CLIENT */
+
+#client:not(.client-allowed) {
   display: none !important;
 }
 
@@ -255,6 +264,8 @@ footer {
 
 <body>
 
+<!-- EN-TETE -->
+
 <header>
 
 <h1>⚡ MONEY AI BUSINESS ULTIMATE</h1>
@@ -296,6 +307,14 @@ id="adminNav"
 hidden
 >
 👑 Administration
+</a>
+
+<a
+href="#client"
+id="clientNav"
+hidden
+>
+📦 Espace client
 </a>
 
 <a href="#account">
@@ -597,6 +616,100 @@ aria-live="polite"
 
 </section>
 
+<!-- ESPACE CLIENT -->
+
+<section id="client" hidden>
+
+<div class="panel">
+
+<h2>👤 Mon espace client</h2>
+
+<p
+id="clientStatus"
+class="status"
+aria-live="polite"
+>
+Chargement de votre espace...
+</p>
+
+<h3>Mon profil</h3>
+
+<form id="clientProfileForm">
+
+<label for="clientName">
+Nom affiché
+</label>
+
+<input
+id="clientName"
+type="text"
+maxlength="80"
+required
+>
+
+<label for="clientLanguage">
+Langue préférée
+</label>
+
+<select id="clientLanguage">
+
+<option value="fr">Français</option>
+<option value="en">English</option>
+<option value="de">Deutsch</option>
+<option value="es">Español</option>
+
+</select>
+
+<button type="submit">
+💾 Enregistrer mon profil
+</button>
+
+</form>
+
+</div>
+
+<div class="grid">
+
+<div class="card">
+
+<h3>📦 Mes produits</h3>
+
+<p>
+Vos produits achetés apparaîtront ici.
+</p>
+
+<p>Achats non activés.</p>
+
+</div>
+
+<div class="card">
+
+<h3>🤖 Mes agents IA</h3>
+
+<p>
+Vos futurs agents IA apparaîtront ici.
+</p>
+
+<p>Services en préparation.</p>
+
+</div>
+
+<div class="card">
+
+<h3>💳 Mes abonnements</h3>
+
+<p>
+Vous pourrez consulter vos abonnements ici.
+</p>
+
+<p>Abonnements non activés.</p>
+
+</div>
+
+</div>
+
+</section>
+
 <!-- MON COMPTE -->
 
 <section id="account">
@@ -721,21 +834,24 @@ Aucune promesse de gains
 
 </footer>
 
-<!-- DIAGNOSTIC DES ERREURS -->
+<!-- DIAGNOSTIC -->
 
 <script>
 
-window.addEventListener("error", event => {
+window.addEventListener(
+  "error",
+  event => {
 
-  const element =
-    document.getElementById("cloudStatus");
+    const element =
+      document.getElementById("cloudStatus");
 
-  if(element) {
-    element.textContent =
-      "❌ JavaScript : " + event.message;
+    if (element) {
+      element.textContent =
+        "❌ JavaScript : " + event.message;
+    }
+
   }
-
-});
+);
 
 window.addEventListener(
   "unhandledrejection",
@@ -744,7 +860,7 @@ window.addEventListener(
     const element =
       document.getElementById("cloudStatus");
 
-    if(element) {
+    if (element) {
       element.textContent =
         "❌ Chargement : " +
         (
@@ -761,7 +877,7 @@ setTimeout(() => {
   const element =
     document.getElementById("cloudStatus");
 
-  if(
+  if (
     element &&
     element.textContent.includes(
       "Initialisation Firebase"
@@ -779,7 +895,7 @@ setTimeout(() => {
 
 </script>
 
-<!-- APPLICATION ET FIREBASE -->
+<!-- APPLICATION FIREBASE -->
 
 <script
 type="module"
