@@ -1,19 +1,29 @@
-name: Ultimate - rapport hebdomadaire
+name: MONEY AI BUSINESS ULTIMATE - Rapport quotidien
 
 on:
   workflow_dispatch:
+
   schedule:
-    - cron: '0 8 * * 6'
+    - cron: '0 8 * * *'
+      timezone: "Europe/Zurich"
 
 permissions:
   contents: read
 
+concurrency:
+  group: money-ai-business-ultimate
+  cancel-in-progress: false
+
 jobs:
-  rapport:
+  rapport-quotidien:
+    name: Generer le rapport quotidien
+
     runs-on: ubuntu-latest
 
+    timeout-minutes: 15
+
     steps:
-      - name: Recuperer les fichiers
+      - name: Recuperer le depot GitHub
         uses: actions/checkout@v4
 
       - name: Installer Python
@@ -21,11 +31,45 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Generer le rapport
-        run: python scripts/weekly.py
+      - name: Verifier les fichiers necessaires
+        run: |
+          echo "Verification de MONEY AI BUSINESS ULTIMATE"
 
-      - name: Sauvegarder le rapport
+          test -f scripts/weekly.py || {
+            echo "ERREUR : scripts/weekly.py manquant"
+            exit 1
+          }
+
+          test -f catalogue/produits.json || {
+            echo "ERREUR : catalogue/produits.json manquant"
+            exit 1
+          }
+
+          echo "Fichiers presents"
+
+      - name: Creer le dossier des rapports
+        run: |
+          mkdir -p rapports
+
+      - name: Generer le rapport
+        run: |
+          python scripts/weekly.py
+
+      - name: Verifier le rapport
+        run: |
+          test -f rapports/rapport.md
+
+          echo "Rapport genere avec succes"
+
+      - name: Enregistrer les rapports
         uses: actions/upload-artifact@v4
         with:
-          name: ultimate-rapport
+          name: rapport-money-ai-business-${{ github.run_number }}
           path: rapports/
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Confirmation
+        run: |
+          echo "MONEY AI BUSINESS ULTIMATE"
+          echo "Rapport quotidien termine"
