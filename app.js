@@ -1,897 +1,1423 @@
 "use strict";
 
-const $=id=>document.getElementById(id);
+/* =====================================================
+   MONEY AI BUSINESS ULTIMATE
+   FICHIER : public/app.js
+   ===================================================== */
 
-const ADMIN_UID="YZrWR0H2xLcgccyQ4nOiqBjmPFg1";
+// FIREBASE
 
-const config={
-  apiKey:"AIzaSyDrmbCEaGjchOoP2awofEEJjzCJgiGhsYA",
-  authDomain:"money-ai-business.firebaseapp.com",
-  projectId:"money-ai-business",
-  storageBucket:"money-ai-business.firebasestorage.app",
-  messagingSenderId:"1041347682051",
-  appId:"1:1041347682051:web:13e84c51af596f02bb1336"
+import { initializeApp } from
+  "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
+import {
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut
+} from
+  "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  onSnapshot
+} from
+  "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+/* =====================================================
+   CONFIGURATION
+   ===================================================== */
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDrmbCEaGjchOoP2awofEEJjzCJgiGhsYA",
+  authDomain: "money-ai-business.firebaseapp.com",
+  projectId: "money-ai-business",
+  storageBucket: "money-ai-business.firebasestorage.app",
+  messagingSenderId: "1041347682051",
+  appId: "1:1041347682051:web:13e84c51af596f02bb1336"
 };
 
-const KEY="mai_ultimate_v1";
+const ADMIN_UID = "YZrWR0H2xLcgccyQ4nOiqBjmPFg1";
 
-const statuses=[
-  "Idée","Brouillon","À vérifier","Approuvé","Publié"
+const STORAGE_KEY = "mai_ultimate_v2";
+
+const $ = id => document.getElementById(id);
+
+const text = (id, value) => {
+  const element = $(id);
+
+  if (element) {
+    element.textContent = value;
+  }
+};
+
+const on = (id, event, callback) => {
+  const element = $(id);
+
+  if (element) {
+    element.addEventListener(event, callback);
+  }
+};
+
+const errorMessage = error =>
+  error?.code || error?.message || String(error);
+
+/* =====================================================
+   PRODUITS
+   ===================================================== */
+
+const statuses = [
+  "Idée",
+  "Brouillon",
+  "À vérifier",
+  "Approuvé",
+  "Publié"
 ];
 
-const defaults=[
-  ["Inventaire Maison PRO Mobile V3.2","Maison",19.90],
-  ["Planning chauffeurs poids lourds","Transport",29.90],
-  ["Suivi entretien flotte","Transport",29.90],
-  ["Calculateur coûts de transport","Transport",39.90],
-  ["Budget familial Excel","Maison",14.90],
-  ["Planning de tournées","Transport",34.90],
-  ["Suivi carburant flotte","Transport",24.90],
-  ["Tableau de suivi factures","Gestion",19.90]
-].map((p,i)=>({
-  id:i+1,
-  nom:p[0],
-  categorie:p[1],
-  prix:p[2],
-  statut:i===0?"Brouillon":"Idée"
+const defaultProducts = [
+  ["Inventaire Maison PRO Mobile V3.2", "Maison", 19.90],
+  ["Planning chauffeurs poids lourds", "Transport", 29.90],
+  ["Suivi entretien flotte", "Transport", 29.90],
+  ["Calculateur coûts de transport", "Transport", 39.90],
+  ["Budget familial Excel", "Maison", 14.90],
+  ["Planning de tournées", "Transport", 34.90],
+  ["Suivi carburant flotte", "Transport", 24.90],
+  ["Tableau de suivi factures", "Gestion", 19.90]
+].map((product, index) => ({
+  id: index + 1,
+  nom: product[0],
+  categorie: product[1],
+  prix: product[2],
+  statut: index === 0 ? "Brouillon" : "Idée"
 }));
 
-let state={products:defaults,sales:[]};
+function initialState() {
+  return {
+    products: structuredClone(defaultProducts),
+    sales: []
+  };
+}
 
-let fb,auth,db,user,adminRef,clientRef;
-let admin=false,ready=false;
-let adminUnsub=null,clientUnsub=null;
-let timer=null,session=0,revision=0;
-let writing=false,dirty=false;
+/* =====================================================
+   VARIABLES GLOBALES
+   ===================================================== */
 
-const text=(id,value)=>{
-  if($(id))$(id).textContent=value;
-};
+let auth = null;
+let db = null;
+let user = null;
 
-const status=value=>text("cloudStatus",value);
-const clientStatus=value=>text("clientStatus",value);
+let state = initialState();
 
-const err=e=>e?.code||e?.message||String(e);
+let admin = false;
+let ready = false;
 
-const on=(id,event,fn)=>{
-  if($(id))$(id).addEventListener(event,fn);
-};
+let adminRef = null;
+let clientRef = null;
 
-function valid(d){
+let adminUnsubscribe = null;
+let clientUnsubscribe = null;
+let catalogUnsubscribe = null;
+
+let session = 0;
+let revision = 0;
+let savedRevision = 0;
+
+let writing = false;
+let saveTimer = null;
+
+/* =====================================================
+   VALIDATION
+   ===================================================== */
+
+function validState(data) {
+  if (!data) return false;
+
+  if (!Array.isArray(data.products)) return false;
+  if (!Array.isArray(data.sales)) return false;
+
+  if (data.products.length > 500) return false;
+  if (data.sales.length > 10000) return false;
+
+  const productsValid = data.products.every(product =>
+    product &&
+    Number.isSafeInteger(product.id) &&
+    typeof product.nom === "string" &&
+    product.nom.length > 0 &&
+    product.nom.length <= 100 &&
+    typeof product.categorie === "string" &&
+    product.categorie.length > 0 &&
+    product.categorie.length <= 40 &&
+    Number.isFinite(product.prix) &&
+    product.prix >= 0 &&
+    product.prix <= 100000 &&
+    statuses.includes(product.statut)
+  );
+
+  const salesValid = data.sales.every(sale =>
+    sale &&
+    typeof sale.date === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(sale.date) &&
+    typeof sale.commande === "string" &&
+    sale.commande.length > 0 &&
+    sale.commande.length <= 120 &&
+    typeof sale.produit === "string" &&
+    sale.produit.length > 0 &&
+    sale.produit.length <= 100 &&
+    Number.isFinite(sale.montant) &&
+    Math.abs(sale.montant) <= 10000000 &&
+    ["CHF", "EUR", "USD"].includes(sale.devise)
+  );
+
+  return productsValid && salesValid;
+}
+
+function validProfile(profile) {
   return !!(
-    d &&
-    Array.isArray(d.products) &&
-    Array.isArray(d.sales) &&
-    d.products.length<=5000 &&
-    d.sales.length<=100000 &&
-    d.products.every(p=>
-      p &&
-      typeof p.nom==="string" &&
-      typeof p.categorie==="string" &&
-      Number.isFinite(p.prix) &&
-      p.prix>=0 &&
-      p.prix<=100000 &&
-      statuses.includes(p.statut)
-    ) &&
-    d.sales.every(s=>
-      s &&
-      typeof s.commande==="string" &&
-      typeof s.produit==="string" &&
-      Number.isFinite(s.montant) &&
-      ["CHF","EUR","USD"].includes(s.devise)
-    )
+    profile &&
+    typeof profile.displayName === "string" &&
+    profile.displayName.trim().length > 0 &&
+    profile.displayName.length <= 80 &&
+    ["fr", "en", "de", "es"].includes(profile.language)
   );
 }
 
-function validProfile(p){
-  return !!(
-    p &&
-    typeof p.displayName==="string" &&
-    p.displayName.length<=80 &&
-    ["fr","en","de","es"].includes(p.language)
-  );
-}
+/* =====================================================
+   GESTION DES ACCÈS
+   ===================================================== */
 
-function esc(v){
-  return String(v).replace(/[&<>"']/g,c=>({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  })[c]);
-}
+function setAccess(role, allowed) {
+  const sectionId =
+    role === "admin" ? "dashboard" : "client";
 
-// ACCES ADMINISTRATEUR
+  const navId =
+    role === "admin" ? "adminNav" : "clientNav";
 
-function setAdmin(value){
-  admin=!!value;
+  const section = $(sectionId);
+  const nav = $(navId);
 
-  if($("adminNav"))$("adminNav").hidden=!admin;
-
-  if($("dashboard")){
-    $("dashboard").classList.toggle(
-      "admin-allowed",admin
-    );
+  if (section) {
+    section.classList.toggle("allowed", allowed);
+    section.hidden = !allowed;
   }
 
-  text("roleStatus",admin
-    ?"👑 Administrateur reconnu"
-    :"👤 Accès administrateur non autorisé"
-  );
-
-  if(!admin&&location.hash==="#dashboard"){
-    location.hash="#account";
+  if (nav) {
+    nav.hidden = !allowed;
   }
 
-  render();
-}
-
-// ACCES CLIENT
-
-function setClient(value){
-  const allowed=!!value;
-
-  if($("clientNav"))$("clientNav").hidden=!allowed;
-
-  if($("client")){
-    $("client").hidden=!allowed;
-    $("client").classList.toggle(
-      "client-allowed",allowed
-    );
-  }
-
-  if(!allowed&&location.hash==="#client"){
-    location.hash="#account";
+  if (!allowed && location.hash === "#" + sectionId) {
+    location.hash = "#account";
   }
 }
 
-function resetClient(){
-  if(clientUnsub){
-    clientUnsub();
-    clientUnsub=null;
-  }
+/* =====================================================
+   AFFICHAGE ADMINISTRATEUR
+   ===================================================== */
 
-  clientRef=null;
+function renderDashboard() {
+  const table = $("products");
 
-  if($("clientName"))$("clientName").value="";
-  if($("clientLanguage"))$("clientLanguage").value="fr";
+  if (!table) return;
 
-  setClient(false);
-}
+  table.replaceChildren();
 
-function showProfile(p){
-  if(!validProfile(p)){
-    clientStatus("❌ Profil invalide.");
-    return;
-  }
+  if (admin) {
+    state.products.forEach(product => {
+      const row = document.createElement("tr");
 
-  if($("clientName"))$("clientName").value=p.displayName;
-  if($("clientLanguage"))$("clientLanguage").value=p.language;
+      const nameCell = document.createElement("td");
+      nameCell.textContent = product.nom;
 
-  clientStatus("✅ Profil synchronisé.");
-}
+      const categoryCell = document.createElement("td");
+      categoryCell.textContent = product.categorie;
 
-// TABLEAU DE BORD
+      const priceCell = document.createElement("td");
+      priceCell.textContent = product.prix.toFixed(2);
 
-function render(){
-  const body=$("products");
+      const statusCell = document.createElement("td");
+      const select = document.createElement("select");
 
-  if(body){
-    body.replaceChildren();
+      statuses.forEach(status => {
+        const option = document.createElement("option");
 
-    if(admin){
-      state.products.forEach(p=>{
-        const row=document.createElement("tr");
+        option.value = status;
+        option.textContent = status;
 
-        row.innerHTML=`
-          <td>${esc(p.nom)}</td>
-          <td>${esc(p.categorie)}</td>
-          <td>${p.prix.toFixed(2)}</td>
-          <td><select></select></td>
-          <td><button type="button">Retirer</button></td>
-        `;
-
-        const select=row.querySelector("select");
-
-        statuses.forEach(s=>{
-          const option=document.createElement("option");
-          option.value=s;
-          option.textContent=s;
-          option.selected=p.statut===s;
-          select.appendChild(option);
-        });
-
-        select.disabled=!ready;
-
-        select.onchange=()=>{
-          if(!ready)return;
-          p.statut=select.value;
-          save();
-          render();
-        };
-
-        const remove=row.querySelector("button");
-        remove.disabled=!ready;
-
-        remove.onclick=()=>{
-          if(!ready||!confirm("Retirer ce produit ?"))return;
-
-          state.products=state.products.filter(x=>x!==p);
-          save();
-          render();
-        };
-
-        body.appendChild(row);
+        select.appendChild(option);
       });
-    }
+
+      select.value = product.statut;
+      select.disabled = !ready;
+
+      select.addEventListener("change", () => {
+        if (!admin || !ready) return;
+
+        product.statut = select.value;
+
+        markChanged();
+      });
+
+      statusCell.appendChild(select);
+
+      const actionCell = document.createElement("td");
+      const removeButton = document.createElement("button");
+
+      removeButton.type = "button";
+      removeButton.textContent = "Retirer";
+      removeButton.disabled = !ready;
+
+      removeButton.addEventListener("click", () => {
+        if (!admin || !ready) return;
+
+        if (!confirm("Retirer ce produit ?")) return;
+
+        state.products = state.products.filter(
+          item => item.id !== product.id
+        );
+
+        markChanged();
+      });
+
+      actionCell.appendChild(removeButton);
+
+      row.append(
+        nameCell,
+        categoryCell,
+        priceCell,
+        statusCell,
+        actionCell
+      );
+
+      table.appendChild(row);
+    });
   }
 
-  text("count",admin?state.products.length:0);
-
-  text("published",admin
-    ?state.products.filter(p=>p.statut==="Publié").length
-    :0
+  text(
+    "count",
+    admin ? state.products.length : 0
   );
 
-  text("sales",admin?state.sales.length:0);
-
-  text("revenue",admin
-    ?state.sales.filter(s=>s.devise==="CHF")
-      .reduce((a,s)=>a+s.montant,0).toFixed(2)
-    :"0.00"
+  text(
+    "published",
+    admin
+      ? state.products.filter(
+          product => product.statut === "Publié"
+        ).length
+      : 0
   );
+
+  text(
+    "sales",
+    admin ? state.sales.length : 0
+  );
+
+  const revenue = admin
+    ? state.sales
+        .filter(sale => sale.devise === "CHF")
+        .reduce((total, sale) => total + sale.montant, 0)
+    : 0;
+
+  text("revenue", revenue.toFixed(2));
 
   document.querySelectorAll(
-    "#dashboard input,#dashboard button,#dashboard select"
-  ).forEach(el=>el.disabled=!admin||!ready);
+    "#dashboard input, #dashboard button, #dashboard select"
+  ).forEach(element => {
+    element.disabled = !admin || !ready;
+  });
 }
 
-// SAUVEGARDE
+/* =====================================================
+   SAUVEGARDE LOCALE
+   ===================================================== */
 
-function persist(){
-  if(!admin)return;
+function saveLocalBackup() {
+  if (!admin) return;
 
-  try{
-    localStorage.setItem(KEY,JSON.stringify(state));
-  }catch(e){
-    text("notice","Stockage local indisponible.");
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(state)
+    );
+  } catch (error) {
+    text(
+      "notice",
+      "⚠️ Sauvegarde locale indisponible."
+    );
   }
 }
 
-function save(){
-  if(!admin||!ready)return;
+/* =====================================================
+   SYNCHRONISATION FIRESTORE
+   ===================================================== */
+
+function markChanged() {
+  if (!admin || !ready) return;
+
+  if (!validState(state)) {
+    text(
+      "cloudStatus",
+      "❌ Données invalides. Sauvegarde refusée."
+    );
+    return;
+  }
 
   revision++;
-  dirty=true;
-  persist();
 
-  clearTimeout(timer);
-  timer=setTimeout(flush,900);
+  saveLocalBackup();
+  renderDashboard();
+
+  clearTimeout(saveTimer);
+
+  saveTimer = setTimeout(() => {
+    syncFirestore();
+  }, 700);
 }
 
-async function flush(){
-  if(!admin||!ready||!adminRef||!user||writing)return;
+async function syncFirestore() {
+  if (
+    writing ||
+    !admin ||
+    !ready ||
+    !adminRef ||
+    !user
+  ) {
+    return;
+  }
 
-  const currentSession=session;
-  writing=true;
+  writing = true;
 
-  try{
-    while(dirty&&currentSession===session){
-      dirty=false;
-      const currentRevision=revision;
-      const copy=JSON.parse(JSON.stringify(state));
+  const currentSession = session;
 
-      status("⏳ Enregistrement Firestore...");
+  try {
+    while (
+      savedRevision < revision &&
+      currentSession === session
+    ) {
+      const currentRevision = revision;
+      const copy = structuredClone(state);
 
-      await fb.setDoc(adminRef,copy);
+      text(
+        "cloudStatus",
+        "⏳ Synchronisation Firebase..."
+      );
 
-      if(currentSession!==session)return;
+      await setDoc(adminRef, copy);
 
-      if(currentRevision===revision){
-        status("✅ Modifications synchronisées");
-      }
+      if (currentSession !== session) return;
+
+      savedRevision = currentRevision;
+
+      text(
+        "cloudStatus",
+        "✅ Modifications synchronisées."
+      );
     }
-  }catch(e){
-    dirty=true;
-    status("❌ "+err(e));
-  }finally{
-    writing=false;
+  } catch (error) {
+    text(
+      "cloudStatus",
+      "❌ Synchronisation : " + errorMessage(error)
+    );
+  } finally {
+    writing = false;
   }
 }
 
-// PRODUITS
+/* =====================================================
+   AJOUTER UN PRODUIT
+   ===================================================== */
 
-on("addProduct","submit",e=>{
-  e.preventDefault();
-  if(!admin||!ready)return;
+on("addProduct", "submit", event => {
+  event.preventDefault();
 
-  const nom=$("productName").value.trim();
-  const categorie=$("productCategory").value.trim();
-  const prix=Number($("productPrice").value);
+  if (!admin || !ready) return;
 
-  if(!nom||!categorie||!Number.isFinite(prix)||
-     prix<0||prix>100000)return;
+  if (state.products.length >= 500) {
+    text("notice", "Maximum 500 produits.");
+    return;
+  }
+
+  const nom = $("productName").value.trim();
+
+  const categorie =
+    $("productCategory").value.trim();
+
+  const prix = Number(
+    $("productPrice").value
+  );
+
+  if (
+    !nom ||
+    !categorie ||
+    !Number.isFinite(prix) ||
+    prix < 0 ||
+    prix > 100000
+  ) {
+    text("notice", "Produit invalide.");
+    return;
+  }
+
+  const id = Date.now();
 
   state.products.push({
-    id:Date.now(),
-    nom,categorie,prix,statut:"Idée"
+    id,
+    nom,
+    categorie,
+    prix,
+    statut: "Idée"
   });
 
-  save();
-  render();
-  e.target.reset();
+  markChanged();
+
+  event.target.reset();
+
+  text("notice", "✅ Produit ajouté.");
 });
 
-// CATALOGUE PUBLIC
+/* =====================================================
+   CATALOGUE PUBLIC
+   ===================================================== */
 
-function renderCatalog(products){
-  const store=$("storefront");
-  if(!store)return;
+function renderCatalog(products) {
+  const storefront = $("storefront");
 
-  store.replaceChildren();
+  if (!storefront) return;
 
-  products.forEach(p=>{
-    const card=document.createElement("article");
-    card.className="card";
+  storefront.replaceChildren();
 
-    const title=document.createElement("h3");
-    title.textContent=p.nom;
+  products.forEach(product => {
+    const card = document.createElement("article");
+    card.className = "card";
 
-    const category=document.createElement("p");
-    category.textContent=p.categorie;
+    const title = document.createElement("h3");
+    title.textContent = product.nom;
 
-    const price=document.createElement("p");
-    price.className="price";
-    price.textContent=p.prix.toFixed(2)+" CHF";
+    const category = document.createElement("p");
+    category.textContent = product.categorie;
 
-    const button=document.createElement("button");
-    button.disabled=true;
-    button.textContent="Achat bientôt disponible";
+    const price = document.createElement("p");
+    price.className = "price";
+    price.textContent =
+      product.prix.toFixed(2) + " CHF";
 
-    card.append(title,category,price,button);
-    store.appendChild(card);
-  });
+    const button = document.createElement("button");
 
-  text("catalogStatus",products.length
-    ?"✅ "+products.length+" produit(s) disponible(s)."
-    :"ℹ️ Aucun produit publié."
-  );
-}
+    button.type = "button";
+    button.disabled = true;
+    button.textContent = "Achat bientôt disponible";
 
-on("publishCatalog","click",async()=>{
-  if(!admin||!ready||!fb)return;
-
-  const products=state.products
-    .filter(p=>p.statut==="Publié")
-    .map(p=>({
-      nom:p.nom,
-      categorie:p.categorie,
-      prix:p.prix
-    }));
-
-  if(products.length>500){
-    text("publishStatus","Maximum 500 produits.");
-    return;
-  }
-
-  if(!confirm("Publier "+products.length+" produit(s) ?")){
-    return;
-  }
-
-  try{
-    text("publishStatus","⏳ Publication...");
-
-    await fb.setDoc(
-      fb.doc(db,"publicCatalog","products"),
-      {products}
+    card.append(
+      title,
+      category,
+      price,
+      button
     );
 
-    text("publishStatus","✅ Catalogue publié.");
-  }catch(e){
-    text("publishStatus","❌ "+err(e));
-  }
-});
+    storefront.appendChild(card);
+  });
 
-// PROFIL CLIENT
+  text(
+    "catalogStatus",
+    products.length
+      ? "✅ " + products.length + " produit(s) disponible(s)."
+      : "ℹ️ Aucun produit publié."
+  );
+}
 
-on("clientProfileForm","submit",async e=>{
-  e.preventDefault();
+/* =====================================================
+   PUBLICATION CATALOGUE
+   ===================================================== */
 
-  if(!user||!clientRef||!fb)return;
+on("publishCatalog", "click", async () => {
+  if (!admin || !ready || !db) return;
 
-  const currentSession=session;
+  await syncFirestore();
 
-  const profile={
-    displayName:$("clientName").value.trim(),
-    language:$("clientLanguage").value
-  };
-
-  if(!profile.displayName||!validProfile(profile)){
-    clientStatus("❌ Profil invalide.");
+  if (savedRevision !== revision) {
+    text(
+      "publishStatus",
+      "❌ Modifications non synchronisées."
+    );
     return;
   }
 
-  try{
-    clientStatus("⏳ Enregistrement...");
+  const products = state.products
+    .filter(product => product.statut === "Publié")
+    .map(product => ({
+      nom: product.nom,
+      categorie: product.categorie,
+      prix: product.prix
+    }));
 
-    await fb.setDoc(clientRef,profile);
+  if (
+    !confirm(
+      "Publier " + products.length + " produit(s) ?"
+    )
+  ) {
+    return;
+  }
 
-    if(currentSession===session){
-      clientStatus("✅ Profil enregistré et synchronisé.");
-    }
-  }catch(e){
-    clientStatus("❌ "+err(e));
+  try {
+    text(
+      "publishStatus",
+      "⏳ Publication en cours..."
+    );
+
+    await setDoc(
+      doc(db, "publicCatalog", "products"),
+      { products }
+    );
+
+    text(
+      "publishStatus",
+      "✅ Catalogue publié avec succès."
+    );
+  } catch (error) {
+    text(
+      "publishStatus",
+      "❌ " + errorMessage(error)
+    );
   }
 });
 
-// FICHIERS
+/* =====================================================
+   TÉLÉCHARGEMENT DE FICHIERS
+   ===================================================== */
 
-function download(name,content,type){
-  const url=URL.createObjectURL(
-    new Blob([content],{type})
+function downloadFile(filename, content, type) {
+  const blob = new Blob(
+    [content],
+    { type }
   );
 
-  const a=document.createElement("a");
-  a.href=url;
-  a.download=name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  const url = URL.createObjectURL(blob);
 
-  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = filename;
+
+  document.body.appendChild(link);
+
+  link.click();
+  link.remove();
+
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 30000);
 }
 
-on("backup","click",()=>{
-  if(!admin||!ready)return;
+/* =====================================================
+   SAUVEGARDE JSON
+   ===================================================== */
 
-  download(
+on("backup", "click", () => {
+  if (!admin || !ready) return;
+
+  downloadFile(
     "sauvegarde_ultimate.json",
-    JSON.stringify(state,null,2),
+    JSON.stringify(state, null, 2),
     "application/json"
   );
+
+  text(
+    "notice",
+    "✅ Sauvegarde JSON préparée."
+  );
 });
 
-on("restore","change",async e=>{
-  const file=e.target.files[0];
-  if(!admin||!ready||!file)return;
+/* =====================================================
+   RESTAURATION JSON
+   ===================================================== */
 
-  try{
-    if(file.size>2000000)throw Error("Maximum 2 Mo");
+on("restore", "change", async event => {
+  const file = event.target.files?.[0];
 
-    const data=JSON.parse(await file.text());
+  event.target.value = "";
 
-    if(!valid(data))throw Error("Sauvegarde invalide");
+  if (!admin || !ready || !file) return;
 
-    if(!confirm("Remplacer les données actuelles ?"))return;
+  try {
+    if (file.size > 2000000) {
+      throw new Error("Maximum 2 Mo.");
+    }
 
-    state=data;
-    save();
-    render();
+    const content = await file.text();
 
-    text("notice","Sauvegarde restaurée.");
-  }catch(error){
-    text("notice",error.message);
+    const restored = JSON.parse(content);
+
+    if (!validState(restored)) {
+      throw new Error("Sauvegarde invalide.");
+    }
+
+    if (
+      !confirm(
+        "Remplacer les données actuelles ?"
+      )
+    ) {
+      return;
+    }
+
+    state = restored;
+
+    markChanged();
+
+    text(
+      "notice",
+      "✅ Restauration lancée."
+    );
+  } catch (error) {
+    text(
+      "notice",
+      "❌ " + errorMessage(error)
+    );
   }
-
-  e.target.value="";
 });
 
-// CSV
+/* =====================================================
+   ANALYSE CSV
+   ===================================================== */
 
-function parseCSV(textValue){
-  const clean=textValue.replace(/^\uFEFF/,"");
-  const first=clean.split(/\r?\n/)[0];
-  const sep=first.includes(";")?";":",";
+function parseCSV(source) {
+  const clean = source.replace(/^\uFEFF/, "");
 
-  const rows=[];
-  let row=[],field="",quoted=false;
+  const firstLine = clean.split(/\r?\n/)[0];
 
-  for(let i=0;i<clean.length;i++){
-    const c=clean[i];
+  const separator = firstLine.includes(";")
+    ? ";"
+    : ",";
 
-    if(c==='"'){
-      if(quoted&&clean[i+1]==='"'){
-        field+='"';
+  const rows = [];
+
+  let row = [];
+  let field = "";
+  let quoted = false;
+
+  for (let i = 0; i < clean.length; i++) {
+    const character = clean[i];
+
+    if (character === '"') {
+      if (
+        quoted &&
+        clean[i + 1] === '"'
+      ) {
+        field += '"';
         i++;
-      }else{
-        quoted=!quoted;
+      } else {
+        quoted = !quoted;
       }
-    }else if(!quoted&&c===sep){
+    } else if (
+      !quoted &&
+      character === separator
+    ) {
       row.push(field);
-      field="";
-    }else if(!quoted&&(c==="\n"||c==="\r")){
-      if(c==="\r"&&clean[i+1]==="\n")i++;
+      field = "";
+    } else if (
+      !quoted &&
+      (
+        character === "\n" ||
+        character === "\r"
+      )
+    ) {
+      if (
+        character === "\r" &&
+        clean[i + 1] === "\n"
+      ) {
+        i++;
+      }
 
       row.push(field);
-      field="";
+      field = "";
 
-      if(row.some(x=>x.trim()))rows.push(row);
-      row=[];
-    }else{
-      field+=c;
+      if (row.some(value => value.trim())) {
+        rows.push(row);
+      }
+
+      row = [];
+    } else {
+      field += character;
     }
   }
 
-  if(quoted)throw Error("CSV invalide");
+  if (quoted) {
+    throw new Error("CSV invalide.");
+  }
 
   row.push(field);
-  if(row.some(x=>x.trim()))rows.push(row);
 
-  if(rows.length<2)throw Error("CSV vide");
-
-  const columns=rows.shift().map(
-    x=>x.trim().toLowerCase()
-  );
-
-  for(const c of [
-    "date","produit","montant","devise","commande"
-  ]){
-    if(!columns.includes(c)){
-      throw Error("Colonne manquante : "+c);
-    }
+  if (row.some(value => value.trim())) {
+    rows.push(row);
   }
 
-  return rows.map(values=>{
-    const s={};
+  if (rows.length < 2) {
+    throw new Error("CSV vide.");
+  }
 
-    columns.forEach((c,i)=>{
-      s[c]=(values[i]||"").trim();
+  const columns = rows.shift().map(
+    value => value.trim().toLowerCase()
+  );
+
+  const requiredColumns = [
+    "date",
+    "produit",
+    "montant",
+    "devise",
+    "commande"
+  ];
+
+  requiredColumns.forEach(column => {
+    if (!columns.includes(column)) {
+      throw new Error(
+        "Colonne manquante : " + column
+      );
+    }
+  });
+
+  return rows.map(values => {
+    if (values.length !== columns.length) {
+      throw new Error(
+        "Nombre de colonnes CSV invalide."
+      );
+    }
+
+    const sale = {};
+
+    columns.forEach((column, index) => {
+      sale[column] = values[index].trim();
     });
 
-    s.montant=Number(s.montant.replace(",","."));
-    return s;
-  }).filter(s=>
-    Number.isFinite(s.montant)&&
-    Math.abs(s.montant)<=10000000&&
-    s.commande&&s.produit&&
-    /^\d{4}-\d{2}-\d{2}$/.test(s.date)&&
-    ["CHF","EUR","USD"].includes(s.devise)
-  );
+    sale.montant = Number(
+      sale.montant.replace(",", ".")
+    );
+
+    return {
+      date: sale.date,
+      produit: sale.produit,
+      montant: sale.montant,
+      devise: sale.devise,
+      commande: sale.commande
+    };
+  });
 }
 
-on("csvFile","change",async e=>{
-  const file=e.target.files[0];
-  if(!admin||!ready||!file)return;
+/* =====================================================
+   IMPORT CSV
+   ===================================================== */
 
-  try{
-    if(file.size>2000000)throw Error("Maximum 2 Mo");
+on("csvFile", "change", async event => {
+  const file = event.target.files?.[0];
 
-    const rows=parseCSV(await file.text());
-    const seen=new Set(state.sales.map(s=>s.commande));
+  event.target.value = "";
 
-    let count=0;
+  if (!admin || !ready || !file) return;
 
-    for(const s of rows){
-      if(!seen.has(s.commande)){
-        state.sales.push(s);
-        seen.add(s.commande);
-        count++;
+  try {
+    if (file.size > 2000000) {
+      throw new Error("Maximum 2 Mo.");
+    }
+
+    const imported = parseCSV(
+      await file.text()
+    );
+
+    const existing = new Set(
+      state.sales.map(sale => sale.commande)
+    );
+
+    const originalSales = structuredClone(
+      state.sales
+    );
+
+    let importedCount = 0;
+
+    for (const sale of imported) {
+      if (!existing.has(sale.commande)) {
+        state.sales.push(sale);
+
+        existing.add(sale.commande);
+
+        importedCount++;
       }
     }
 
-    save();
-    render();
+    if (!validState(state)) {
+      state.sales = originalSales;
 
-    text("notice",count+" vente(s) importée(s).");
-  }catch(error){
-    text("notice",error.message);
+      throw new Error(
+        "CSV invalide ou limite dépassée."
+      );
+    }
+
+    markChanged();
+
+    text(
+      "notice",
+      "✅ " + importedCount + " vente(s) importée(s)."
+    );
+  } catch (error) {
+    text(
+      "notice",
+      "❌ " + errorMessage(error)
+    );
   }
-
-  e.target.value="";
 });
 
-on("exportCSV","click",()=>{
-  if(!admin||!ready)return;
+/* =====================================================
+   EXPORT CSV
+   ===================================================== */
 
-  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+on("exportCSV", "click", () => {
+  if (!admin || !ready) return;
 
-  const rows=[
-    ["Date","Commande","Produit","Montant","Devise"],
-    ...state.sales.map(s=>[
-      s.date,s.commande,s.produit,s.montant,s.devise
+  const quote = value =>
+    '"' + String(value).replace(/"/g, '""') + '"';
+
+  const rows = [
+    [
+      "date",
+      "produit",
+      "montant",
+      "devise",
+      "commande"
+    ],
+
+    ...state.sales.map(sale => [
+      sale.date,
+      sale.produit,
+      sale.montant,
+      sale.devise,
+      sale.commande
     ])
   ];
 
-  download(
+  const csv =
+    "\uFEFF" +
+    rows.map(
+      row => row.map(quote).join(";")
+    ).join("\r\n");
+
+  downloadFile(
     "ventes_ultimate.csv",
-    "\uFEFF"+rows.map(
-      r=>r.map(q).join(";")
-    ).join("\r\n"),
+    csv,
     "text/csv;charset=utf-8"
   );
 });
 
-// LANGUES
+/* =====================================================
+   PROFIL CLIENT
+   ===================================================== */
 
-const translations={
-  fr:[
+on("clientProfileForm", "submit", async event => {
+  event.preventDefault();
+
+  if (!user || !clientRef) return;
+
+  const currentSession = session;
+
+  const profile = {
+    displayName: $("clientName").value.trim(),
+    language: $("clientLanguage").value
+  };
+
+  if (!validProfile(profile)) {
+    text(
+      "clientStatus",
+      "❌ Profil invalide."
+    );
+    return;
+  }
+
+  try {
+    text(
+      "clientStatus",
+      "⏳ Enregistrement du profil..."
+    );
+
+    await setDoc(clientRef, profile);
+
+    if (currentSession === session) {
+      text(
+        "clientStatus",
+        "✅ Profil enregistré et synchronisé."
+      );
+    }
+  } catch (error) {
+    text(
+      "clientStatus",
+      "❌ " + errorMessage(error)
+    );
+  }
+});
+
+/* =====================================================
+   LANGUES
+   ===================================================== */
+
+const translations = {
+  fr: [
     "Solutions digitales et agents IA pour le monde entier",
     "Développez votre activité avec l'intelligence artificielle"
   ],
-  en:[
+
+  en: [
     "Digital solutions and AI agents worldwide",
     "Grow your business with artificial intelligence"
   ],
-  de:[
+
+  de: [
     "Digitale Lösungen und KI-Agenten weltweit",
     "Entwickeln Sie Ihr Geschäft mit KI"
   ],
-  es:[
+
+  es: [
     "Soluciones digitales y agentes de IA para todo el mundo",
     "Impulse su negocio con inteligencia artificial"
   ]
 };
 
-on("language","change",e=>{
-  const t=translations[e.target.value];
-  if(!t)return;
+on("language", "change", event => {
+  const language = event.target.value;
 
-  text("subtitle",t[0]);
-  text("heroTitle",t[1]);
+  const translation = translations[language];
 
-  document.documentElement.lang=e.target.value;
+  if (!translation) return;
+
+  text("subtitle", translation[0]);
+  text("heroTitle", translation[1]);
+
+  document.documentElement.lang = language;
 });
 
-// FIREBASE
+/* =====================================================
+   INITIALISATION FIREBASE
+   ===================================================== */
 
-async function start(){
-  try{
-    status("⏳ Chargement Firebase...");
+async function startFirebase() {
+  try {
+    text(
+      "cloudStatus",
+      "⏳ Connexion Firebase..."
+    );
 
-    const base=
-      "https://www.gstatic.com/firebasejs/13.5.1/";
+    const app = initializeApp(firebaseConfig);
 
-    const [appM,authM,fsM]=await Promise.all([
-      import(base+"firebase-app.js"),
-      import(base+"firebase-auth.js"),
-      import(base+"firebase-firestore.js")
-    ]);
+    auth = getAuth(app);
+    db = getFirestore(app);
 
-    fb={...authM,...fsM};
+    $("login").disabled = false;
+    $("register").disabled = false;
 
-    const app=appM.initializeApp(config);
+    text(
+      "cloudStatus",
+      "✅ Firebase initialisé."
+    );
 
-    auth=fb.getAuth(app);
-    db=fb.getFirestore(app);
+    /* CATALOGUE PUBLIC */
 
-    if($("login"))$("login").disabled=false;
-    if($("register"))$("register").disabled=false;
+    catalogUnsubscribe = onSnapshot(
+      doc(db, "publicCatalog", "products"),
 
-    status("✅ Firebase chargé.");
-
-    // CATALOGUE PUBLIC
-
-    fb.onSnapshot(
-      fb.doc(db,"publicCatalog","products"),
-      snapshot=>{
-        if(!snapshot.exists()){
+      snapshot => {
+        if (!snapshot.exists()) {
           renderCatalog([]);
           return;
         }
 
-        const d=snapshot.data();
+        const data = snapshot.data();
 
-        if(
-          !Array.isArray(d.products) ||
-          d.products.length>500 ||
-          !d.products.every(p=>
-            p &&
-            typeof p.nom==="string" &&
-            typeof p.categorie==="string" &&
-            Number.isFinite(p.prix)
+        if (
+          !Array.isArray(data.products) ||
+          data.products.length > 500 ||
+          !data.products.every(product =>
+            product &&
+            typeof product.nom === "string" &&
+            product.nom.length <= 100 &&
+            typeof product.categorie === "string" &&
+            product.categorie.length <= 40 &&
+            Number.isFinite(product.prix) &&
+            product.prix >= 0 &&
+            product.prix <= 100000
           )
-        ){
-          text("catalogStatus","❌ Catalogue invalide.");
+        ) {
+          text(
+            "catalogStatus",
+            "❌ Catalogue invalide."
+          );
           return;
         }
 
-        renderCatalog(d.products);
+        renderCatalog(data.products);
       },
-      e=>text("catalogStatus","❌ "+err(e))
+
+      error => {
+        text(
+          "catalogStatus",
+          "❌ " + errorMessage(error)
+        );
+      }
     );
 
-    // CONNEXION
+    /* CONNEXION */
 
-    on("loginForm","submit",async e=>{
-      e.preventDefault();
+    on("loginForm", "submit", async event => {
+      event.preventDefault();
 
-      try{
-        await fb.signInWithEmailAndPassword(
+      try {
+        await signInWithEmailAndPassword(
           auth,
           $("email").value.trim(),
           $("password").value
         );
 
-        $("password").value="";
-        text("authNotice","Connexion réussie.");
-      }catch(error){
-        text("authNotice","Erreur : "+err(error));
+        $("password").value = "";
+
+        text(
+          "authNotice",
+          "✅ Connexion réussie."
+        );
+      } catch (error) {
+        text(
+          "authNotice",
+          "❌ " + errorMessage(error)
+        );
       }
     });
 
-    // INSCRIPTION
+    /* INSCRIPTION */
 
-    on("register","click",async()=>{
-      try{
-        await fb.createUserWithEmailAndPassword(
+    on("register", "click", async () => {
+      try {
+        await createUserWithEmailAndPassword(
           auth,
           $("email").value.trim(),
           $("password").value
         );
 
-        $("password").value="";
-        text("authNotice","Compte créé.");
-      }catch(error){
-        text("authNotice","Erreur : "+err(error));
+        $("password").value = "";
+
+        text(
+          "authNotice",
+          "✅ Compte créé."
+        );
+      } catch (error) {
+        text(
+          "authNotice",
+          "❌ " + errorMessage(error)
+        );
       }
     });
 
-    // DECONNEXION
+    /* DÉCONNEXION */
 
-    on("logout","click",async()=>{
-      try{
-        await fb.signOut(auth);
-      }catch(error){
-        status("❌ "+err(error));
+    on("logout", "click", async () => {
+      if (
+        admin &&
+        savedRevision !== revision
+      ) {
+        await syncFirestore();
+
+        if (savedRevision !== revision) {
+          text(
+            "authNotice",
+            "❌ Modifications non sauvegardées."
+          );
+          return;
+        }
+      }
+
+      try {
+        await signOut(auth);
+      } catch (error) {
+        text(
+          "authNotice",
+          "❌ " + errorMessage(error)
+        );
       }
     });
 
-    // ETAT DE CONNEXION
+    /* SURVEILLANCE DES CONNEXIONS */
 
-    fb.onAuthStateChanged(auth,async connectedUser=>{
-      const activeSession=++session;
+    onAuthStateChanged(
+      auth,
+      async connectedUser => {
+        const currentSession = ++session;
 
-      clearTimeout(timer);
+        clearTimeout(saveTimer);
 
-      if(adminUnsub){
-        adminUnsub();
-        adminUnsub=null;
-      }
+        if (adminUnsubscribe) {
+          adminUnsubscribe();
+          adminUnsubscribe = null;
+        }
 
-      resetClient();
+        if (clientUnsubscribe) {
+          clientUnsubscribe();
+          clientUnsubscribe = null;
+        }
 
-      user=connectedUser;
-      adminRef=null;
-      ready=false;
-      dirty=false;
-      writing=false;
+        user = connectedUser;
 
-      state={products:defaults,sales:[]};
+        admin = false;
+        ready = false;
 
-      setAdmin(false);
+        adminRef = null;
+        clientRef = null;
 
-      if($("logout")){
-        $("logout").disabled=!user;
-      }
+        state = initialState();
 
-      if(!user){
-        status("✅ Firebase prêt. Non connecté.");
-        text("roleStatus","👤 Non connecté");
-        return;
-      }
+        revision = 0;
+        savedRevision = 0;
 
-      if($("email")){
-        $("email").value=user.email||"";
-      }
+        setAccess("admin", false);
+        setAccess("client", false);
 
-      // ADMINISTRATEUR
+        renderDashboard();
 
-      if(user.uid===ADMIN_UID){
-        status("⏳ Lecture administrateur...");
+        $("logout").disabled = !user;
 
-        try{
-          const ref=fb.doc(
-            db,"users",user.uid,"private","dashboard"
+        if (!user) {
+          text(
+            "cloudStatus",
+            "✅ Firebase prêt. Non connecté."
           );
 
-          const snapshot=await fb.getDoc(ref);
+          text(
+            "roleStatus",
+            "👤 Non connecté"
+          );
 
-          if(activeSession!==session)return;
+          return;
+        }
 
-          if(!snapshot.exists()){
-            setAdmin(true);
-            status("⚠️ Document cloud introuvable.");
-            return;
+        $("email").value = user.email || "";
+
+        /* ADMINISTRATEUR */
+
+        if (user.uid === ADMIN_UID) {
+          text(
+            "roleStatus",
+            "👑 Administrateur reconnu"
+          );
+
+          text(
+            "cloudStatus",
+            "⏳ Chargement administrateur..."
+          );
+
+          try {
+            const reference = doc(
+              db,
+              "users",
+              user.uid,
+              "private",
+              "dashboard"
+            );
+
+            const snapshot = await getDoc(reference);
+
+            if (currentSession !== session) return;
+
+            if (
+              snapshot.exists() &&
+              !validState(snapshot.data())
+            ) {
+              throw new Error(
+                "Données Firestore invalides."
+              );
+            }
+
+            state = snapshot.exists()
+              ? snapshot.data()
+              : initialState();
+
+            adminRef = reference;
+
+            admin = true;
+            ready = true;
+
+            setAccess("admin", true);
+
+            renderDashboard();
+
+            text(
+              "cloudStatus",
+              snapshot.exists()
+                ? "✅ Tableau de bord synchronisé."
+                : "✅ Premier démarrage. Tableau de bord prêt."
+            );
+
+            adminUnsubscribe = onSnapshot(
+              reference,
+
+              snapshot => {
+                if (
+                  currentSession !== session ||
+                  !snapshot.exists() ||
+                  snapshot.metadata.hasPendingWrites ||
+                  writing ||
+                  savedRevision !== revision
+                ) {
+                  return;
+                }
+
+                if (validState(snapshot.data())) {
+                  state = snapshot.data();
+
+                  saveLocalBackup();
+                  renderDashboard();
+                }
+              },
+
+              error => {
+                text(
+                  "cloudStatus",
+                  "❌ " + errorMessage(error)
+                );
+              }
+            );
+          } catch (error) {
+            admin = false;
+            ready = false;
+
+            setAccess("admin", false);
+
+            text(
+              "cloudStatus",
+              "❌ " + errorMessage(error)
+            );
           }
 
-          if(!valid(snapshot.data())){
-            throw Error("Données Firestore invalides.");
+          return;
+        }
+
+        /* ESPACE CLIENT */
+
+        text(
+          "roleStatus",
+          "👤 Compte client"
+        );
+
+        text(
+          "cloudStatus",
+          "✅ Connecté : " + user.email
+        );
+
+        try {
+          const reference = doc(
+            db,
+            "clients",
+            user.uid,
+            "profile",
+            "info"
+          );
+
+          const snapshot = await getDoc(reference);
+
+          if (currentSession !== session) return;
+
+          clientRef = reference;
+
+          function showProfile(snapshot) {
+            if (!snapshot.exists()) {
+              text(
+                "clientStatus",
+                "✅ Complétez votre profil."
+              );
+              return;
+            }
+
+            const profile = snapshot.data();
+
+            if (!validProfile(profile)) {
+              text(
+                "clientStatus",
+                "❌ Profil invalide."
+              );
+              return;
+            }
+
+            $("clientName").value =
+              profile.displayName;
+
+            $("clientLanguage").value =
+              profile.language;
+
+            text(
+              "clientStatus",
+              "✅ Profil synchronisé."
+            );
           }
 
-          state=snapshot.data();
-          adminRef=ref;
-          ready=true;
+          showProfile(snapshot);
 
-          setAdmin(true);
-          persist();
+          setAccess("client", true);
 
-          status("✅ Synchronisé : "+user.email);
+          clientUnsubscribe = onSnapshot(
+            reference,
 
-          adminUnsub=fb.onSnapshot(
-            ref,
-            snapshot=>{
-              if(
-                activeSession!==session ||
-                !snapshot.exists() ||
-                snapshot.metadata.hasPendingWrites ||
-                writing ||
-                dirty
-              )return;
-
-              if(valid(snapshot.data())){
-                state=snapshot.data();
-                persist();
-                render();
+            snapshot => {
+              if (
+                currentSession === session &&
+                !snapshot.metadata.hasPendingWrites
+              ) {
+                showProfile(snapshot);
               }
             },
-            e=>status("❌ "+err(e))
+
+            error => {
+              text(
+                "clientStatus",
+                "❌ " + errorMessage(error)
+              );
+            }
           );
-        }catch(error){
-          ready=false;
-          setAdmin(false);
-          status("❌ "+err(error));
-        }
+        } catch (error) {
+          setAccess("client", false);
 
-        return;
-      }
-
-      // CLIENT
-
-      status("✅ Connecté : "+user.email);
-      text("roleStatus","👤 Compte client");
-
-      try{
-        const ref=fb.doc(
-          db,"clients",user.uid,"profile","info"
-        );
-
-        const snapshot=await fb.getDoc(ref);
-
-        if(activeSession!==session)return;
-
-        clientRef=ref;
-
-        if(snapshot.exists()){
-          if(!validProfile(snapshot.data())){
-            throw Error("Profil invalide.");
-          }
-
-          showProfile(snapshot.data());
-        }else{
-          clientStatus(
-            "✅ Espace prêt. Complétez votre profil."
+          text(
+            "clientStatus",
+            "❌ " + errorMessage(error)
           );
         }
-
-        setClient(true);
-
-        clientUnsub=fb.onSnapshot(
-          ref,
-          snapshot=>{
-            if(
-              activeSession!==session ||
-              !snapshot.exists() ||
-              snapshot.metadata.hasPendingWrites
-            )return;
-
-            showProfile(snapshot.data());
-          },
-          e=>clientStatus("❌ "+err(e))
-        );
-      }catch(error){
-        setClient(false);
-        clientStatus("❌ "+err(error));
       }
-    });
-
-  }catch(error){
-    status("❌ Firebase : "+err(error));
+    );
+  } catch (error) {
+    text(
+      "cloudStatus",
+      "❌ Firebase : " + errorMessage(error)
+    );
   }
 }
 
-// DEMARRAGE
+/* =====================================================
+   GESTION DES ERREURS
+   ===================================================== */
 
-render();
-setClient(false);
-start();
+window.addEventListener("error", event => {
+  text(
+    "cloudStatus",
+    "❌ JavaScript : " + event.message
+  );
+});
+
+window.addEventListener(
+  "unhandledrejection",
+  event => {
+    text(
+      "cloudStatus",
+      "❌ " + errorMessage(event.reason)
+    );
+  }
+);
+
+/* =====================================================
+   DÉMARRAGE DE L'APPLICATION
+   ===================================================== */
+
+renderDashboard();
+
+setAccess("admin", false);
+setAccess("client", false);
+
+startFirebase();
