@@ -1,6 +1,6 @@
 # MONEY AI BUSINESS V3.2
 
-Mise a jour : 2026-12-24
+Mise a jour : 2026-12-25
 
 Produits en preparation.
 Aucune vente automatique.
