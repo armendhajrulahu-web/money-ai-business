@@ -2,3 +2,8 @@ name = "money-ai-business-api"
 main = "worker.js"
 compatibility_date = "2026-12-26"
 workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "money-ai-business-ordersmoney-ai-business-orders"
+database_id = "d7c842b7-d53e-4bfa-afbb-4a0ad4c1f8b4"
