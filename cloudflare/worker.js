@@ -1,24 +1,28 @@
 /*
 ===========================================
  MONEY AI BUSINESS ULTIMATE
- CLOUDFLARE WORKER API v1.3.0
+ CLOUDFLARE WORKER API v1.4.0
 
- STRIPE TEST + CLOUDFLARE D1
+ STRIPE TEST + D1 + DELIVERY MODULE
 
  - Verification des signatures Stripe
  - Verification des paiements
- - Verification du produit
- - Verification du montant
+ - Verification du produit et du prix
  - Enregistrement des commandes D1
  - Protection contre les doublons
+ - Module de livraison integre
  - Paiements reels desactives
- - Livraison automatique desactive
+ - Livraison automatique desactivee
 ===========================================
 */
 
+import {
+  handleDownload
+} from "./delivery.js";
+
 const CONFIG = {
   application: "MONEY AI BUSINESS ULTIMATE",
-  version: "1.3.0",
+  version: "1.4.0",
 
   stripeMode: "test",
 
@@ -180,7 +184,9 @@ async function stripeGet(path, secret) {
     !secret ||
     !secret.startsWith("sk_test_")
   ) {
-    throw new Error("Stripe test key unavailable");
+    throw new Error(
+      "Stripe test key unavailable"
+    );
   }
 
   const response = await fetch(
@@ -239,7 +245,9 @@ async function checkDatabase(env) {
 
   } catch (error) {
 
-    console.error("D1 health check failed");
+    console.error(
+      "D1 health check failed"
+    );
 
     return {
       connected: false,
@@ -324,10 +332,16 @@ async function verifyCheckoutSession(
 // ENREGISTREMENT COMMANDE D1
 // ==========================================
 
-async function saveOrder(env, session, event) {
+async function saveOrder(
+  env,
+  session,
+  event
+) {
 
   if (!env.DB) {
-    throw new Error("D1 binding unavailable");
+    throw new Error(
+      "D1 binding unavailable"
+    );
   }
 
   const paymentIntent =
@@ -373,21 +387,27 @@ async function saveOrder(env, session, event) {
     .run();
 
   if (!result.success) {
-    throw new Error("D1 insert failed");
+    throw new Error(
+      "D1 insert failed"
+    );
   }
 
   return {
-    saved: (result.meta?.changes || 0) > 0
+    saved:
+      (result.meta?.changes || 0) > 0
   };
 
 }
 
 
 // ==========================================
-// TRAITEMENT WEBHOOK
+// TRAITEMENT WEBHOOK STRIPE
 // ==========================================
 
-async function handleStripeWebhook(request, env) {
+async function handleStripeWebhook(
+  request,
+  env
+) {
 
   if (
     !env.STRIPE_WEBHOOK_SECRET ||
@@ -448,7 +468,8 @@ async function handleStripeWebhook(request, env) {
 
   }
 
-  const sessionId = event.data?.object?.id;
+  const sessionId =
+    event.data?.object?.id;
 
   if (
     typeof sessionId !== "string" ||
@@ -471,17 +492,19 @@ async function handleStripeWebhook(request, env) {
 
   try {
 
-    const session = await verifyCheckoutSession(
-      sessionId,
-      env.STRIPE_SECRET_KEY
-    );
+    const session =
+      await verifyCheckoutSession(
+        sessionId,
+        env.STRIPE_SECRET_KEY
+      );
 
     if (!session) {
 
       return respond({
         received: true,
         processed: false,
-        reason: "Payment or product not eligible"
+        reason:
+          "Payment or product not eligible"
       });
 
     }
@@ -503,10 +526,13 @@ async function handleStripeWebhook(request, env) {
 
   } catch (error) {
 
-    console.error("Stripe order processing failed");
+    console.error(
+      "Stripe order processing failed"
+    );
 
     return respond({
-      error: "Traitement temporairement impossible"
+      error:
+        "Traitement temporairement impossible"
     }, 503);
 
   }
@@ -526,46 +552,63 @@ export default {
 
     const path = url.pathname;
 
-    // ACCUEIL
+    // ACCUEIL ET ETAT DU SERVEUR
 
     if (
       request.method === "GET" &&
-      (path === "/" || path === "/health")
+      (
+        path === "/" ||
+        path === "/health"
+      )
     ) {
 
       return respond({
         application: CONFIG.application,
         version: CONFIG.version,
         status: "online",
+
         stripeMode: CONFIG.stripeMode,
 
         stripeConfigured: Boolean(
-          env.STRIPE_SECRET_KEY?.startsWith("sk_test_")
+          env.STRIPE_SECRET_KEY?.startsWith(
+            "sk_test_"
+          )
         ),
 
         webhookConfigured: Boolean(
-          env.STRIPE_WEBHOOK_SECRET?.startsWith("whsec_")
+          env.STRIPE_WEBHOOK_SECRET?.startsWith(
+            "whsec_"
+          )
         ),
 
-        databaseBindingConfigured: Boolean(env.DB),
+        databaseBindingConfigured:
+          Boolean(env.DB),
 
-        paymentsEnabled: CONFIG.paymentsEnabled,
+        paymentsEnabled:
+          CONFIG.paymentsEnabled,
 
-        automaticDelivery: CONFIG.automaticDelivery,
+        automaticDelivery:
+          CONFIG.automaticDelivery,
+
+        deliveryModule: "connected",
+
+        r2Configured:
+          Boolean(env.PRODUCTS),
 
         firestoreConnected: false
       });
 
     }
 
-    // TEST BASE D1
+    // DIAGNOSTIC D1
 
     if (
       request.method === "GET" &&
       path === "/health/db"
     ) {
 
-      const database = await checkDatabase(env);
+      const database =
+        await checkDatabase(env);
 
       return respond(
         {
@@ -573,7 +616,9 @@ export default {
           version: CONFIG.version,
           database
         },
-        database.connected && database.tableExists
+
+        database.connected &&
+        database.tableExists
           ? 200
           : 503
       );
@@ -592,13 +637,29 @@ export default {
 
       }
 
-      return handleStripeWebhook(request, env);
+      return handleStripeWebhook(
+        request,
+        env
+      );
+
+    }
+
+    // TELECHARGEMENT SECURISE
+
+    if (path === "/download") {
+
+      return handleDownload(
+        request,
+        env
+      );
 
     }
 
     // CREATION DE PAIEMENT DESACTIVEE
 
-    if (path === "/create-checkout-session") {
+    if (
+      path === "/create-checkout-session"
+    ) {
 
       return respond({
         success: false,
@@ -608,7 +669,7 @@ export default {
 
     }
 
-    // AUTRES ROUTES
+    // ROUTE INCONNUE
 
     return respond({
       error: "Route inconnue"
