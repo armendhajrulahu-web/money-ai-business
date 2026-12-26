@@ -1175,4 +1175,596 @@ on(
     const q = x =>
       '"' +
       String(x).replace(
-      
+        /"/g,
+        '""'
+      ) +
+      '"';
+
+    const rows = [
+      [
+        "date",
+        "produit",
+        "montant",
+        "devise",
+        "commande"
+      ],
+      ...state.sales.map(
+        s => [
+          s.date,
+          s.produit,
+          s.montant,
+          s.devise,
+          s.commande
+        ]
+      )
+    ];
+
+    download(
+      "ventes_ultimate.csv",
+      "\uFEFF" +
+        rows.map(
+          r =>
+            r.map(q).join(";")
+        ).join("\r\n"),
+      "text/csv;charset=utf-8"
+    );
+  }
+);
+
+// =====================================================
+// PROFIL CLIENT
+// =====================================================
+
+on(
+  "clientProfileForm",
+  "submit",
+  async e => {
+    e.preventDefault();
+
+    if (
+      !user ||
+      !clientRef
+    ) {
+      return;
+    }
+
+    const sid = session;
+
+    const p = {
+      displayName:
+        $("clientName")?.value.trim(),
+      language:
+        $("clientLanguage")?.value
+    };
+
+    if (
+      !p.displayName ||
+      p.displayName.length > 80 ||
+      !translations[p.language]
+    ) {
+      text(
+        "clientStatus",
+        "Profil invalide."
+      );
+
+      return;
+    }
+
+    try {
+      text(
+        "clientStatus",
+        "Enregistrement..."
+      );
+
+      await api.setDoc(
+        clientRef,
+        p
+      );
+
+      if (sid === session) {
+        text(
+          "clientStatus",
+          "Profil synchronisé."
+        );
+      }
+    } catch (err) {
+      text(
+        "clientStatus",
+        msg(err)
+      );
+    }
+  }
+);
+
+// =====================================================
+// AUTHENTIFICATION
+// =====================================================
+
+async function login(
+  e,
+  register = false
+) {
+  e.preventDefault();
+
+  if (!auth) {
+    text(
+      "authStatus",
+      "Firebase non prêt."
+    );
+
+    return;
+  }
+
+  const email = $(
+    register
+      ? "registerEmail"
+      : "loginEmail"
+  )?.value.trim();
+
+  const password = $(
+    register
+      ? "registerPassword"
+      : "loginPassword"
+  )?.value;
+
+  if (!email || !password) {
+    return;
+  }
+
+  try {
+    text(
+      "authStatus",
+      "Connexion en cours..."
+    );
+
+    if (register) {
+      await api
+        .createUserWithEmailAndPassword(
+          auth,
+          email,
+          password
+        );
+    } else {
+      await api
+        .signInWithEmailAndPassword(
+          auth,
+          email,
+          password
+        );
+    }
+
+    text(
+      "authStatus",
+      "Authentification réussie."
+    );
+  } catch (err) {
+    text(
+      "authStatus",
+      "Erreur : " + msg(err)
+    );
+  }
+}
+
+on(
+  "loginForm",
+  "submit",
+  e => login(e)
+);
+
+on(
+  "registerForm",
+  "submit",
+  e => login(e, true)
+);
+
+// =====================================================
+// DECONNEXION
+// =====================================================
+
+async function logout() {
+  if (!auth) {
+    return;
+  }
+
+  try {
+    await api.signOut(auth);
+  } catch (e) {
+    text(
+      "authStatus",
+      msg(e)
+    );
+  }
+}
+
+on(
+  "logoutButton",
+  "click",
+  logout
+);
+
+on(
+  "logout",
+  "click",
+  logout
+);
+
+// =====================================================
+// NETTOYAGE SESSION
+// =====================================================
+
+function cleanup() {
+  clearTimeout(timer);
+  clearTimeout(retry);
+
+  for (const fn of unsubs) {
+    fn();
+  }
+
+  unsubs = [];
+
+  user = null;
+  admin = false;
+  ready = false;
+
+  adminRef = null;
+  clientRef = null;
+
+  revision = 0;
+  savedRevision = 0;
+
+  state = initial();
+
+  access(
+    "admin",
+    false
+  );
+
+  access(
+    "client",
+    false
+  );
+
+  render();
+}
+
+// =====================================================
+// ECOUTE ADMINISTRATEUR
+// =====================================================
+
+function watchAdmin(sid) {
+  adminRef = api.doc(
+    db,
+    "users",
+    user.uid,
+    "private",
+    "dashboard"
+  );
+
+  let first = true;
+
+  unsubs.push(
+    api.onSnapshot(
+      adminRef,
+
+      snap => {
+        if (sid !== session) {
+          return;
+        }
+
+        if (
+          !first &&
+          (
+            saving ||
+            revision !== savedRevision
+          )
+        ) {
+          return;
+        }
+
+        first = false;
+
+        if (snap.exists()) {
+          if (
+            !validState(snap.data())
+          ) {
+            ready = false;
+
+            report(
+              "Données distantes invalides.",
+              true
+            );
+
+            render();
+            return;
+          }
+
+          state = copy(
+            snap.data()
+          );
+        } else {
+          state = initial();
+        }
+
+        revision = 0;
+        savedRevision = 0;
+
+        ready = true;
+
+        access(
+          "admin",
+          true
+        );
+
+        render();
+
+        report(
+          snap.exists()
+            ? "Tableau de bord chargé."
+            : "Tableau de bord prêt (non enregistré)."
+        );
+      },
+
+      e => {
+        report(
+          "Lecture administrateur : " +
+            msg(e),
+          true
+        );
+      }
+    )
+  );
+}
+
+// =====================================================
+// ECOUTE PROFIL CLIENT
+// =====================================================
+
+function watchClient(sid) {
+  clientRef = api.doc(
+    db,
+    "clients",
+    user.uid,
+    "profile",
+    "info"
+  );
+
+  unsubs.push(
+    api.onSnapshot(
+      clientRef,
+
+      snap => {
+        if (sid !== session) {
+          return;
+        }
+
+        const p = snap.data();
+
+        if (
+          p &&
+          typeof p.displayName === "string" &&
+          translations[p.language]
+        ) {
+          if ($("clientName")) {
+            $("clientName").value =
+              p.displayName;
+          }
+
+          if ($("clientLanguage")) {
+            $("clientLanguage").value =
+              p.language;
+          }
+
+          language(
+            p.language
+          );
+        }
+
+        text(
+          "clientStatus",
+          p
+            ? "Profil chargé."
+            : "Profil à compléter."
+        );
+      },
+
+      e => {
+        text(
+          "clientStatus",
+          "Erreur : " + msg(e)
+        );
+      }
+    )
+  );
+}
+
+// =====================================================
+// DEMARRAGE FIREBASE
+// =====================================================
+
+async function start() {
+  language("fr");
+
+  access(
+    "admin",
+    false
+  );
+
+  access(
+    "client",
+    false
+  );
+
+  render();
+
+  text(
+    "authStatus",
+    "Démarrage Firebase..."
+  );
+
+  try {
+    // FIREBASE APP
+
+    report(
+      "Chargement Firebase App..."
+    );
+
+    const appModule = await import(
+      "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js"
+    );
+
+    // FIREBASE AUTHENTICATION
+
+    report(
+      "Chargement Firebase Authentication..."
+    );
+
+    const authModule = await import(
+      "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js"
+    );
+
+    // FIREBASE FIRESTORE
+
+    report(
+      "Chargement Firebase Firestore..."
+    );
+
+    const storeModule = await import(
+      "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js"
+    );
+
+    // REGROUPER LES MODULES
+
+    api = {
+      ...appModule,
+      ...authModule,
+      ...storeModule
+    };
+
+    // INITIALISATION
+
+    const app =
+      api.initializeApp(
+        firebaseConfig
+      );
+
+    auth =
+      api.getAuth(app);
+
+    db =
+      api.getFirestore(app);
+
+    report(
+      "Firebase initialisé."
+    );
+
+    // CATALOGUE PUBLIC
+
+    api.onSnapshot(
+      api.doc(
+        db,
+        "publicCatalog",
+        "products"
+      ),
+
+      snap => {
+        catalog(
+          snap.data()?.products || []
+        );
+      },
+
+      e => {
+        text(
+          "catalogStatus",
+          "Erreur : " + msg(e)
+        );
+      }
+    );
+
+    // AUTHENTIFICATION
+
+    api.onAuthStateChanged(
+      auth,
+
+      u => {
+        session++;
+
+        cleanup();
+
+        user = u;
+
+        const sid = session;
+
+        if (!u) {
+          text(
+            "authStatus",
+            "Non connecté."
+          );
+
+          text(
+            "roleStatus",
+            "Aucun utilisateur connecté."
+          );
+
+          report(
+            "Firebase prêt. Aucun utilisateur connecté."
+          );
+
+          return;
+        }
+
+        admin =
+          u.uid === ADMIN_UID;
+
+        access(
+          "client",
+          true
+        );
+
+        text(
+          "authStatus",
+          admin
+            ? "Administrateur connecté."
+            : "Client connecté."
+        );
+
+        text(
+          "roleStatus",
+          admin
+            ? "Administrateur authentifié."
+            : "Client authentifié."
+        );
+
+        report(
+          "Utilisateur authentifié."
+        );
+
+        watchClient(sid);
+
+        if (admin) {
+          watchAdmin(sid);
+        }
+      },
+
+      e => {
+        report(
+          "Authentification : " +
+            msg(e),
+          true
+        );
+      }
+    );
+
+  } catch (e) {
+    report(
+      "Démarrage Firebase : " +
+        msg(e),
+      true
+    );
+  }
+}
+
+// =====================================================
+// LANCEMENT
+// =====================================================
+
+start();
