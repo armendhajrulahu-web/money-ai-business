@@ -1,18 +1,21 @@
 /*
 ========================================
  MONEY AI BUSINESS ULTIMATE
- CLOUDFLARE WORKER API v1.1
- STRIPE TEST WEBHOOK
+ CLOUDFLARE WORKER API v1.2.0
+
+ - Stripe en mode test
+ - Verification des signatures webhook
+ - Connexion Cloudflare D1
+ - Diagnostic en lecture seule
+ - Paiements desactives
+ - Aucune livraison automatique
 ========================================
 */
 
 const CONFIG = {
   application: "MONEY AI BUSINESS ULTIMATE",
-  version: "1.1.0",
-  mode: "test",
-  priceId: "price_1UqcvSJKG13owlgEERLQ7Fh",
-  currency: "chf",
-  amount: 1990
+  version: "1.2.0",
+  stripeMode: "test"
 };
 
 const encoder = new TextEncoder();
@@ -28,8 +31,9 @@ function respond(data, status = 200) {
   });
 }
 
-async function verifyStripeWebhook(request, secret) {
+// Verification de la signature Stripe
 
+async function verifyStripeWebhook(request, secret) {
   const header = request.headers.get("Stripe-Signature");
 
   if (!header || !secret || !secret.startsWith("whsec_")) {
@@ -80,7 +84,6 @@ async function verifyStripeWebhook(request, secret) {
   let verified = false;
 
   for (const signature of signatures) {
-
     if (!/^[a-fA-F0-9]{64}$/.test(signature)) {
       continue;
     }
@@ -109,43 +112,90 @@ async function verifyStripeWebhook(request, secret) {
   return JSON.parse(body);
 }
 
+// Diagnostic D1 en lecture seule
+
+async function checkDatabase(env) {
+  if (!env.DB) {
+    return {
+      connected: false,
+      tableExists: false,
+      error: "Liaison D1 DB absente"
+    };
+  }
+
+  try {
+    const result = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type = ? AND name = ?"
+    )
+      .bind("table", "orders")
+      .first();
+
+    return {
+      connected: true,
+      tableExists: Boolean(result),
+      table: "orders"
+    };
+
+  } catch (error) {
+    console.error("D1 diagnostic failed");
+
+    return {
+      connected: false,
+      tableExists: false,
+      error: "Diagnostic D1 impossible"
+    };
+  }
+}
+
 export default {
-
   async fetch(request, env) {
-
     const url = new URL(request.url);
 
-    // ETAT DU SERVEUR
+    // Accueil et etat du serveur
 
     if (
       request.method === "GET" &&
-      (url.pathname === "/" ||
-       url.pathname === "/health")
+      (url.pathname === "/" || url.pathname === "/health")
     ) {
-
       return respond({
         application: CONFIG.application,
         version: CONFIG.version,
         status: "online",
-        github: "connected",
-        stripeMode: CONFIG.mode,
+        stripeMode: CONFIG.stripeMode,
         stripeConfigured: Boolean(
           env.STRIPE_SECRET_KEY?.startsWith("sk_test_")
         ),
         webhookConfigured: Boolean(
           env.STRIPE_WEBHOOK_SECRET?.startsWith("whsec_")
         ),
+        databaseBindingConfigured: Boolean(env.DB),
         paymentsEnabled: false,
         firestoreConnected: false,
         automaticDelivery: false
       });
-
     }
 
-    // WEBHOOK STRIPE
+    // Verification D1
+
+    if (
+      request.method === "GET" &&
+      url.pathname === "/health/db"
+    ) {
+      const database = await checkDatabase(env);
+
+      return respond(
+        {
+          application: CONFIG.application,
+          version: CONFIG.version,
+          database
+        },
+        database.connected && database.tableExists ? 200 : 503
+      );
+    }
+
+    // Webhook Stripe
 
     if (url.pathname === "/stripe-webhook") {
-
       if (request.method !== "POST") {
         return respond({
           error: "Methode non autorisee"
@@ -159,7 +209,6 @@ export default {
       }
 
       try {
-
         const event = await verifyStripeWebhook(
           request,
           env.STRIPE_WEBHOOK_SECRET
@@ -177,43 +226,37 @@ export default {
           }, 400);
         }
 
-        // Pas encore de traitement de commande.
-        // Une reponse 503 permet de ne pas
-        // considerer la livraison comme terminee.
+        // Aucun traitement de commande pour le moment.
+        // Stripe doit pouvoir reessayer plus tard.
 
         return respond({
           verified: true,
           processed: false,
-          message: "Traitement Firestore non configure"
+          message: "Traitement des commandes non active"
         }, 503);
 
       } catch (error) {
-
         console.error("Webhook verification failed");
 
         return respond({
           error: "Verification impossible"
         }, 400);
-
       }
-
     }
 
-    // PAIEMENTS NON ACTIVES
+    // Paiements desactives
 
     if (url.pathname === "/create-checkout-session") {
-
       return respond({
         success: false,
         message: "Paiements non actives"
       }, 503);
-
     }
+
+    // Route inconnue
 
     return respond({
       error: "Route inconnue"
     }, 404);
-
   }
-
 };
