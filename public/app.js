@@ -1,28 +1,34 @@
 "use strict";
 
-// MONEY AI BUSINESS ULTIMATE - public/app.js
-// Aucun achat, aucune vente et aucune publication automatiques.
+/*
+=====================================================
+ MONEY AI BUSINESS ULTIMATE
+ VERSION CORRIGEE AVEC DIAGNOSTIC FIREBASE
+=====================================================
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+ Fonctions :
+ - Firebase Authentication
+ - Firestore
+ - Administration
+ - Profils clients
+ - Catalogue public
+ - Gestion des produits
+ - Importation CSV
+ - Exportation CSV
+ - Sauvegarde JSON
+ - Restauration JSON
+ - Synchronisation automatique
+ - Diagnostic visible sur Android
+ - Quatre langues
 
-import {
-  getAuth,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  signOut
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-
-import {
-  getFirestore,
-  doc,
-  getDoc,
-  setDoc,
-  onSnapshot
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+ Aucun achat automatique.
+ Aucune publication automatique.
+ Aucune suppression automatique de Firestore.
+=====================================================
+*/
 
 // =====================================================
-// CONFIGURATION FIREBASE
+// CONFIGURATION
 // =====================================================
 
 const firebaseConfig = {
@@ -38,6 +44,8 @@ const ADMIN_UID = "YZrWR0H2xLcgccyQ4nOiqBjmPFg1";
 
 const STORAGE_KEY = "mai_ultimate_v2";
 
+const FIREBASE_VERSION = "13.5.1";
+
 const statuses = [
   "Idée",
   "Brouillon",
@@ -46,118 +54,288 @@ const statuses = [
   "Publié"
 ];
 
-const excludedCategory = "transport";
-
 // =====================================================
-// OUTILS
+// VARIABLES FIREBASE
 // =====================================================
 
-const $ = id => document.getElementById(id);
+let firebaseApp = null;
+let auth = null;
+let db = null;
 
-const text = (id, value) => {
-  if ($(id)) {
-    $(id).textContent = String(value);
+let firebaseModules = null;
+
+let currentUser = null;
+let isAdmin = false;
+let adminReady = false;
+
+let adminRef = null;
+let clientRef = null;
+
+let unsubscribeAdmin = null;
+let unsubscribeClient = null;
+let unsubscribeCatalog = null;
+
+let sessionId = 0;
+
+let revision = 0;
+let savedRevision = 0;
+
+let saving = false;
+let saveTimer = null;
+let retryTimer = null;
+let retryDelay = 2000;
+
+// =====================================================
+// OUTILS HTML
+// =====================================================
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function text(id, value) {
+  const element = $(id);
+
+  if (element) {
+    element.textContent = String(value);
   }
-};
+}
 
-const on = (id, event, fn) => {
-  if ($(id)) {
-    $(id).addEventListener(event, fn);
+function on(id, eventName, callback) {
+  const element = $(id);
+
+  if (element) {
+    element.addEventListener(
+      eventName,
+      callback
+    );
   }
-};
+}
 
-const errorMessage = e =>
-  e?.code || e?.message || String(e);
+function errorMessage(error) {
+  if (!error) {
+    return "Erreur inconnue";
+  }
 
-const clone = value => structuredClone(value);
+  return error.message ||
+    error.code ||
+    String(error);
+}
 
-const isTransport = p =>
-  String(p?.categorie || "")
-    .trim()
-    .toLowerCase() === excludedCategory;
+function clone(value) {
+  return structuredClone(value);
+}
 
-const allowedProducts = items =>
-  items.filter(p => !isTransport(p));
+// =====================================================
+// DIAGNOSTIC FIREBASE
+// =====================================================
+
+let diagnosticStep = "Démarrage";
+
+function diagnostic(message, type = "info") {
+  const prefix = {
+    info: "ℹ️",
+    success: "✅",
+    warning: "⚠️",
+    error: "❌"
+  }[type] || "ℹ️";
+
+  const result = `${prefix} ${message}`;
+
+  console.log(
+    "[MONEY AI BUSINESS]",
+    result
+  );
+
+  text("cloudStatus", result);
+
+  if (type === "error") {
+    text("authStatus", result);
+  }
+}
+
+function setDiagnosticStep(step) {
+  diagnosticStep = step;
+
+  diagnostic(
+    `Diagnostic : ${step}`
+  );
+}
+
+function showError(error, context = "") {
+  const message = errorMessage(error);
+
+  diagnostic(
+    `${context} : ${message}`,
+    "error"
+  );
+
+  console.error(
+    "[MONEY AI BUSINESS]",
+    context,
+    error
+  );
+}
+
+// =====================================================
+// CAPTURE DES ERREURS
+// =====================================================
+
+window.addEventListener(
+  "error",
+  event => {
+    showError(
+      event.error || event.message,
+      "Erreur JavaScript"
+    );
+  }
+);
+
+window.addEventListener(
+  "unhandledrejection",
+  event => {
+    showError(
+      event.reason,
+      "Erreur asynchrone"
+    );
+  }
+);
 
 // =====================================================
 // PRODUITS INITIAUX
 // =====================================================
 
 const defaultProducts = [
-  ["Inventaire Maison PRO Mobile V3.2", "Maison", 19.90],
-  ["Budget familial Excel", "Maison", 14.90],
-  ["Tableau de suivi factures", "Gestion", 19.90]
-].map((p, i) => ({
-  id: i + 1,
-  nom: p[0],
-  categorie: p[1],
-  prix: p[2],
-  statut: i === 0 ? "Brouillon" : "Idée"
-}));
+  {
+    id: 1,
+    nom: "Inventaire Maison PRO Mobile V3.2",
+    categorie: "Maison",
+    prix: 19.90,
+    statut: "Brouillon"
+  },
+  {
+    id: 2,
+    nom: "Budget familial Excel",
+    categorie: "Maison",
+    prix: 14.90,
+    statut: "Idée"
+  },
+  {
+    id: 3,
+    nom: "Tableau de suivi factures",
+    categorie: "Gestion",
+    prix: 19.90,
+    statut: "Idée"
+  }
+];
 
-const initialState = () => ({
-  products: clone(defaultProducts),
-  sales: []
-});
-
-// =====================================================
-// VARIABLES
-// =====================================================
-
-let auth;
-let db;
-
-let user = null;
-let admin = false;
-let ready = false;
+function initialState() {
+  return {
+    products: clone(defaultProducts),
+    sales: []
+  };
+}
 
 let state = initialState();
-
-let adminRef = null;
-let clientRef = null;
-
-let adminUnsubscribe = null;
-let clientUnsubscribe = null;
-let catalogUnsubscribe = null;
-
-let session = 0;
-let revision = 0;
-let savedRevision = 0;
-
-let writing = false;
-let saveTimer = null;
-let retryTimer = null;
-let retryDelay = 2000;
 
 // =====================================================
 // VALIDATION DES DATES
 // =====================================================
 
 function validDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(value)
+  ) {
     return false;
   }
 
-  const [y, m, d] = value.split("-").map(Number);
+  const [year, month, day] =
+    value.split("-").map(Number);
 
-  const date = new Date(Date.UTC(y, m - 1, d));
+  const date = new Date(
+    Date.UTC(year, month - 1, day)
+  );
 
   return (
-    date.getUTCFullYear() === y &&
-    date.getUTCMonth() === m - 1 &&
-    date.getUTCDate() === d
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
   );
 }
 
 // =====================================================
-// VALIDATION DES DONNEES
+// VALIDATION DES PRODUITS
+// =====================================================
+
+function validProduct(product) {
+  return (
+    product &&
+    Number.isSafeInteger(product.id) &&
+    product.id > 0 &&
+    typeof product.nom === "string" &&
+    product.nom.trim().length > 0 &&
+    product.nom.length <= 100 &&
+    typeof product.categorie === "string" &&
+    product.categorie.trim().length > 0 &&
+    product.categorie.length <= 40 &&
+    typeof product.prix === "number" &&
+    Number.isFinite(product.prix) &&
+    product.prix >= 0 &&
+    product.prix <= 100000 &&
+    statuses.includes(product.statut)
+  );
+}
+
+function isTransport(product) {
+  return String(
+    product?.categorie || ""
+  ).trim().toLowerCase() === "transport";
+}
+
+function allowedProducts(products) {
+  return products.filter(
+    product => !isTransport(product)
+  );
+}
+
+// =====================================================
+// VALIDATION DES VENTES
+// =====================================================
+
+function validSale(sale) {
+  return (
+    sale &&
+    validDate(sale.date) &&
+    typeof sale.commande === "string" &&
+    sale.commande.length > 0 &&
+    sale.commande.length <= 120 &&
+    typeof sale.produit === "string" &&
+    sale.produit.length > 0 &&
+    sale.produit.length <= 100 &&
+    typeof sale.montant === "number" &&
+    Number.isFinite(sale.montant) &&
+    Math.abs(sale.montant) <= 10000000 &&
+    ["CHF", "EUR", "USD"].includes(
+      sale.devise
+    )
+  );
+}
+
+// =====================================================
+// VALIDATION GENERALE
 // =====================================================
 
 function validState(data) {
   if (
     !data ||
     !Array.isArray(data.products) ||
-    !Array.isArray(data.sales) ||
+    !Array.isArray(data.sales)
+  ) {
+    return false;
+  }
+
+  if (
     data.products.length > 500 ||
     data.sales.length > 10000
   ) {
@@ -166,66 +344,41 @@ function validState(data) {
 
   const ids = new Set();
 
-  const productsOK = data.products.every(p => {
+  for (const product of data.products) {
     if (
-      !p ||
-      !Number.isSafeInteger(p.id) ||
-      ids.has(p.id) ||
-      typeof p.nom !== "string" ||
-      !p.nom.trim() ||
-      p.nom.length > 100 ||
-      typeof p.categorie !== "string" ||
-      !p.categorie.trim() ||
-      p.categorie.length > 40 ||
-      typeof p.prix !== "number" ||
-      !Number.isFinite(p.prix) ||
-      p.prix < 0 ||
-      p.prix > 100000 ||
-      !statuses.includes(p.statut)
+      !validProduct(product) ||
+      ids.has(product.id)
     ) {
       return false;
     }
 
-    ids.add(p.id);
+    ids.add(product.id);
+  }
 
-    return true;
-  });
+  if (!data.sales.every(validSale)) {
+    return false;
+  }
 
-  const salesOK = data.sales.every(s =>
-    s &&
-    typeof s.date === "string" &&
-    validDate(s.date) &&
-    typeof s.commande === "string" &&
-    s.commande.length > 0 &&
-    s.commande.length <= 120 &&
-    typeof s.produit === "string" &&
-    s.produit.length > 0 &&
-    s.produit.length <= 100 &&
-    typeof s.montant === "number" &&
-    Number.isFinite(s.montant) &&
-    Math.abs(s.montant) <= 10000000 &&
-    ["CHF", "EUR", "USD"].includes(s.devise)
-  );
+  const size = new TextEncoder().encode(
+    JSON.stringify(data)
+  ).length;
 
-  return (
-    productsOK &&
-    salesOK &&
-    new TextEncoder()
-      .encode(JSON.stringify(data)).length < 900000
-  );
+  return size < 900000;
 }
 
 // =====================================================
-// VALIDATION PROFIL
+// PROFILS CLIENTS
 // =====================================================
 
-function validProfile(p) {
+function validProfile(profile) {
   return (
-    p &&
-    typeof p.displayName === "string" &&
-    p.displayName.trim().length > 0 &&
-    p.displayName.length <= 80 &&
-    ["fr", "en", "de", "es"].includes(p.language)
+    profile &&
+    typeof profile.displayName === "string" &&
+    profile.displayName.trim().length > 0 &&
+    profile.displayName.length <= 80 &&
+    ["fr", "en", "de", "es"].includes(
+      profile.language
+    )
   );
 }
 
@@ -235,22 +388,29 @@ function validProfile(p) {
 
 function setAccess(role, allowed) {
   const sectionId =
-    role === "admin" ? "dashboard" : "client";
+    role === "admin"
+      ? "dashboard"
+      : "client";
 
-  const navId =
-    role === "admin" ? "adminNav" : "clientNav";
+  const navigationId =
+    role === "admin"
+      ? "adminNav"
+      : "clientNav";
 
-  if ($(sectionId)) {
-    $(sectionId).hidden = !allowed;
+  const section = $(sectionId);
+  const navigation = $(navigationId);
 
-    $(sectionId).classList.toggle(
+  if (section) {
+    section.hidden = !allowed;
+
+    section.classList.toggle(
       "allowed",
       allowed
     );
   }
 
-  if ($(navId)) {
-    $(navId).hidden = !allowed;
+  if (navigation) {
+    navigation.hidden = !allowed;
   }
 
   if (
@@ -258,6 +418,29 @@ function setAccess(role, allowed) {
     location.hash === "#" + sectionId
   ) {
     location.hash = "#account";
+  }
+}
+
+function updateRoleStatus() {
+  if (!currentUser) {
+    text(
+      "roleStatus",
+      "🔒 Aucun utilisateur connecté."
+    );
+
+    return;
+  }
+
+  if (isAdmin) {
+    text(
+      "roleStatus",
+      "👑 Administrateur authentifié."
+    );
+  } else {
+    text(
+      "roleStatus",
+      "👤 Client authentifié."
+    );
   }
 }
 
@@ -271,16 +454,20 @@ function renderDashboard() {
   if (table) {
     table.replaceChildren();
 
-    if (admin) {
+    if (isAdmin) {
       for (const product of state.products) {
-        const row = document.createElement("tr");
+        const row =
+          document.createElement("tr");
 
-        for (const value of [
+        const values = [
           product.nom,
           product.categorie,
           product.prix.toFixed(2)
-        ]) {
-          const cell = document.createElement("td");
+        ];
+
+        for (const value of values) {
+          const cell =
+            document.createElement("td");
 
           cell.textContent = value;
 
@@ -294,25 +481,30 @@ function renderDashboard() {
           document.createElement("select");
 
         for (const status of statuses) {
-          const opt =
+          const option =
             document.createElement("option");
 
-          opt.value = status;
-          opt.textContent = status;
+          option.value = status;
+          option.textContent = status;
 
-          select.appendChild(opt);
+          select.appendChild(option);
         }
 
         select.value = product.statut;
-        select.disabled = !ready;
+        select.disabled = !adminReady;
 
-        select.addEventListener("change", () => {
-          if (!admin || !ready) return;
+        select.addEventListener(
+          "change",
+          () => {
+            if (!isAdmin || !adminReady) {
+              return;
+            }
 
-          product.statut = select.value;
+            product.statut = select.value;
 
-          markChanged();
-        });
+            markChanged();
+          }
+        );
 
         statusCell.appendChild(select);
         row.appendChild(statusCell);
@@ -320,32 +512,42 @@ function renderDashboard() {
         const actionCell =
           document.createElement("td");
 
-        const remove =
+        const removeButton =
           document.createElement("button");
 
-        remove.type = "button";
-        remove.textContent = "Retirer";
-        remove.disabled = !ready;
+        removeButton.type = "button";
+        removeButton.textContent = "Retirer";
+        removeButton.disabled = !adminReady;
 
-        remove.addEventListener("click", () => {
-          if (
-            !admin ||
-            !ready ||
-            !confirm("Retirer ce produit ?")
-          ) {
-            return;
+        removeButton.addEventListener(
+          "click",
+          () => {
+            if (!isAdmin || !adminReady) {
+              return;
+            }
+
+            if (
+              !confirm(
+                "Retirer ce produit du tableau de bord ?"
+              )
+            ) {
+              return;
+            }
+
+            state.products =
+              state.products.filter(
+                item => item.id !== product.id
+              );
+
+            markChanged();
           }
+        );
 
-          state.products = state.products.filter(
-            p => p.id !== product.id
-          );
+        actionCell.appendChild(
+          removeButton
+        );
 
-          markChanged();
-        });
-
-        actionCell.appendChild(remove);
         row.appendChild(actionCell);
-
         table.appendChild(row);
       }
     }
@@ -353,37 +555,49 @@ function renderDashboard() {
 
   text(
     "count",
-    admin ? state.products.length : 0
+    isAdmin ? state.products.length : 0
   );
 
   text(
     "published",
-    admin
+    isAdmin
       ? allowedProducts(state.products)
-          .filter(p => p.statut === "Publié").length
+          .filter(
+            product =>
+              product.statut === "Publié"
+          ).length
       : 0
   );
 
   text(
     "sales",
-    admin ? state.sales.length : 0
+    isAdmin ? state.sales.length : 0
   );
 
-  const revenue = admin
+  const revenue = isAdmin
     ? state.sales
-        .filter(s => s.devise === "CHF")
+        .filter(
+          sale => sale.devise === "CHF"
+        )
         .reduce(
-          (sum, s) => sum + s.montant,
+          (total, sale) =>
+            total + sale.montant,
           0
         )
     : 0;
 
-  text("revenue", revenue.toFixed(2));
+  text(
+    "revenue",
+    revenue.toFixed(2)
+  );
 
   document.querySelectorAll(
-    "#dashboard input, #dashboard button, #dashboard select"
-  ).forEach(el => {
-    el.disabled = !admin || !ready;
+    "#dashboard input, " +
+    "#dashboard button, " +
+    "#dashboard select"
+  ).forEach(element => {
+    element.disabled =
+      !isAdmin || !adminReady;
   });
 }
 
@@ -392,17 +606,19 @@ function renderDashboard() {
 // =====================================================
 
 function saveLocalBackup() {
-  if (!admin) return;
+  if (!isAdmin) {
+    return;
+  }
 
   try {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify(state)
     );
-  } catch {
-    text(
-      "notice",
-      "Sauvegarde locale indisponible."
+  } catch (error) {
+    console.warn(
+      "Sauvegarde locale impossible",
+      error
     );
   }
 }
@@ -412,12 +628,14 @@ function saveLocalBackup() {
 // =====================================================
 
 function markChanged() {
-  if (!admin || !ready) return;
+  if (!isAdmin || !adminReady) {
+    return;
+  }
 
   if (!validState(state)) {
-    text(
-      "cloudStatus",
-      "Données invalides ou document trop volumineux."
+    diagnostic(
+      "Données invalides ou trop volumineuses.",
+      "error"
     );
 
     return;
@@ -443,57 +661,59 @@ function markChanged() {
 
 async function syncFirestore() {
   if (
-    writing ||
-    !admin ||
-    !ready ||
+    saving ||
+    !isAdmin ||
+    !adminReady ||
     !adminRef ||
-    !user
+    !currentUser ||
+    !firebaseModules
   ) {
     return;
   }
 
-  writing = true;
+  saving = true;
 
-  const currentSession = session;
+  const activeSession = sessionId;
 
   try {
     while (
       savedRevision < revision &&
-      currentSession === session
+      activeSession === sessionId
     ) {
-      const currentRevision = revision;
+      const targetRevision = revision;
 
       const snapshot = clone(state);
 
-      text(
-        "cloudStatus",
-        "Synchronisation Firebase..."
+      diagnostic(
+        "Synchronisation Firestore..."
       );
 
-      await setDoc(adminRef, snapshot);
+      await firebaseModules.setDoc(
+        adminRef,
+        snapshot
+      );
 
-      if (currentSession !== session) {
+      if (activeSession !== sessionId) {
         return;
       }
 
-      savedRevision = currentRevision;
+      savedRevision = targetRevision;
       retryDelay = 2000;
 
-      text(
-        "cloudStatus",
-        "Modifications synchronisées."
+      diagnostic(
+        "Données synchronisées.",
+        "success"
       );
     }
-  } catch (e) {
-    text(
-      "cloudStatus",
-      "Échec de synchronisation : " +
-        errorMessage(e)
+  } catch (error) {
+    showError(
+      error,
+      "Synchronisation Firestore"
     );
 
     if (
-      currentSession === session &&
-      admin
+      activeSession === sessionId &&
+      isAdmin
     ) {
       clearTimeout(retryTimer);
 
@@ -508,7 +728,7 @@ async function syncFirestore() {
       );
     }
   } finally {
-    writing = false;
+    saving = false;
   }
 }
 
@@ -519,18 +739,21 @@ async function syncFirestore() {
 function renderCatalog(products) {
   const storefront = $("storefront");
 
-  if (!storefront) return;
+  if (!storefront) {
+    return;
+  }
 
   storefront.replaceChildren();
 
-  const clean = allowedProducts(products)
-    .filter(p =>
-      p &&
-      typeof p.nom === "string" &&
-      typeof p.categorie === "string" &&
-      typeof p.prix === "number" &&
-      Number.isFinite(p.prix)
-    );
+  const clean = allowedProducts(
+    Array.isArray(products) ? products : []
+  ).filter(product =>
+    product &&
+    typeof product.nom === "string" &&
+    typeof product.categorie === "string" &&
+    typeof product.prix === "number" &&
+    Number.isFinite(product.prix)
+  );
 
   for (const product of clean) {
     const card =
@@ -546,7 +769,8 @@ function renderCatalog(products) {
     const category =
       document.createElement("p");
 
-    category.textContent = product.categorie;
+    category.textContent =
+      product.categorie;
 
     const price =
       document.createElement("p");
@@ -587,38 +811,53 @@ function renderCatalog(products) {
 // TELECHARGEMENT
 // =====================================================
 
-function downloadFile(filename, content, type) {
-  const url = URL.createObjectURL(
-    new Blob([content], { type })
+function downloadFile(
+  filename,
+  content,
+  mimeType
+) {
+  const blob = new Blob(
+    [content],
+    { type: mimeType }
   );
 
-  const a = document.createElement("a");
+  const url =
+    URL.createObjectURL(blob);
 
-  a.href = url;
-  a.download = filename;
+  const link =
+    document.createElement("a");
 
-  document.body.appendChild(a);
+  link.href = url;
+  link.download = filename;
 
-  a.click();
-  a.remove();
+  document.body.appendChild(link);
 
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 30000);
+  link.click();
+  link.remove();
+
+  setTimeout(
+    () => URL.revokeObjectURL(url),
+    30000
+  );
 }
 
 // =====================================================
-// IMPORT CSV
+// CSV
 // =====================================================
 
 function parseCSV(source) {
-  const clean = source.replace(/^\uFEFF/, "");
+  const clean = source.replace(
+    /^\uFEFF/,
+    ""
+  );
 
-  const firstLine = clean.split(/\r?\n/)[0];
+  const firstLine =
+    clean.split(/\r?\n/)[0];
 
-  const separator = firstLine.includes(";")
-    ? ";"
-    : ",";
+  const separator =
+    firstLine.includes(";")
+      ? ";"
+      : ",";
 
   const rows = [];
 
@@ -627,9 +866,9 @@ function parseCSV(source) {
   let quoted = false;
 
   for (let i = 0; i < clean.length; i++) {
-    const c = clean[i];
+    const char = clean[i];
 
-    if (c === '"') {
+    if (char === '"') {
       if (
         quoted &&
         clean[i + 1] === '"'
@@ -641,16 +880,19 @@ function parseCSV(source) {
       }
     } else if (
       !quoted &&
-      c === separator
+      char === separator
     ) {
       row.push(field);
       field = "";
     } else if (
       !quoted &&
-      (c === "\n" || c === "\r")
+      (
+        char === "\n" ||
+        char === "\r"
+      )
     ) {
       if (
-        c === "\r" &&
+        char === "\r" &&
         clean[i + 1] === "\n"
       ) {
         i++;
@@ -659,13 +901,17 @@ function parseCSV(source) {
       row.push(field);
       field = "";
 
-      if (row.some(v => v.trim())) {
+      if (
+        row.some(
+          value => value.trim()
+        )
+      ) {
         rows.push(row);
       }
 
       row = [];
     } else {
-      field += c;
+      field += char;
     }
   }
 
@@ -677,16 +923,23 @@ function parseCSV(source) {
 
   row.push(field);
 
-  if (row.some(v => v.trim())) {
+  if (
+    row.some(
+      value => value.trim()
+    )
+  ) {
     rows.push(row);
   }
 
   if (rows.length < 2) {
-    throw new Error("CSV vide.");
+    throw new Error(
+      "CSV vide ou incomplet."
+    );
   }
 
   const columns = rows.shift().map(
-    v => v.trim().toLowerCase()
+    value =>
+      value.trim().toLowerCase()
   );
 
   for (const key of [
@@ -704,26 +957,31 @@ function parseCSV(source) {
   }
 
   return rows.map(values => {
-    if (values.length !== columns.length) {
+    if (
+      values.length !== columns.length
+    ) {
       throw new Error(
         "Nombre de colonnes CSV invalide."
       );
     }
 
-    const s = {};
+    const sale = {};
 
-    columns.forEach((key, i) => {
-      s[key] = values[i].trim();
-    });
+    columns.forEach(
+      (key, index) => {
+        sale[key] =
+          values[index].trim();
+      }
+    );
 
     return {
-      date: s.date,
-      produit: s.produit,
+      date: sale.date,
+      produit: sale.produit,
       montant: Number(
-        s.montant.replace(",", ".")
+        sale.montant.replace(",", ".")
       ),
-      devise: s.devise,
-      commande: s.commande
+      devise: sale.devise,
+      commande: sale.commande
     };
   });
 }
@@ -755,283 +1013,69 @@ const translations = {
 };
 
 function applyLanguage(language) {
-  const lang = translations[language]
-    ? language
-    : "fr";
+  const lang =
+    translations[language]
+      ? language
+      : "fr";
 
   document.documentElement.lang = lang;
 
   text(
-    "heroTitle",
+    "heroSubtitle",
     translations[lang][0]
   );
 
   text(
-    "heroSubtitle",
+    "heroTitle",
     translations[lang][1]
   );
+
+  if ($("language")) {
+    $("language").value = lang;
+  }
 }
 
-on("language", "change", e => {
-  applyLanguage(e.target.value);
-});
+on(
+  "language",
+  "change",
+  event => {
+    applyLanguage(
+      event.target.value
+    );
+  }
+);
 
-on("clientLanguage", "change", e => {
-  applyLanguage(e.target.value);
-});
+on(
+  "clientLanguage",
+  "change",
+  event => {
+    applyLanguage(
+      event.target.value
+    );
+  }
+);
 
 // =====================================================
 // AJOUTER UN PRODUIT
 // =====================================================
 
-on("addProduct", "submit", event => {
-  event.preventDefault();
+on(
+  "addProduct",
+  "submit",
+  event => {
+    event.preventDefault();
 
-  if (!admin || !ready) return;
-
-  if (state.products.length >= 500) {
-    text(
-      "notice",
-      "Maximum 500 produits."
-    );
-
-    return;
-  }
-
-  const nom =
-    $("productName")?.value.trim();
-
-  const categorie =
-    $("productCategory")?.value.trim();
-
-  const prix = Number(
-    $("productPrice")?.value
-  );
-
-  if (
-    !nom ||
-    nom.length > 100 ||
-    !categorie ||
-    categorie.length > 40 ||
-    categorie.toLowerCase() === excludedCategory ||
-    !Number.isFinite(prix) ||
-    prix < 0 ||
-    prix > 100000
-  ) {
-    text(
-      "notice",
-      "Produit invalide ou transport exclu."
-    );
-
-    return;
-  }
-
-  const id = Math.max(
-    Date.now(),
-    ...state.products.map(p => p.id + 1),
-    1
-  );
-
-  state.products.push({
-    id,
-    nom,
-    categorie,
-    prix,
-    statut: "Idée"
-  });
-
-  markChanged();
-
-  event.target.reset();
-
-  text(
-    "notice",
-    "Produit ajouté."
-  );
-});
-
-// =====================================================
-// PUBLICATION DU CATALOGUE
-// =====================================================
-
-on("publishCatalog", "click", async () => {
-  if (!admin || !ready || !db) return;
-
-  await syncFirestore();
-
-  if (savedRevision !== revision) {
-    text(
-      "publishStatus",
-      "Modifications non synchronisées."
-    );
-
-    return;
-  }
-
-  const products = allowedProducts(
-    state.products
-  )
-    .filter(p => p.statut === "Publié")
-    .map(p => ({
-      nom: p.nom,
-      categorie: p.categorie,
-      prix: p.prix
-    }));
-
-  if (
-    !confirm(
-      `Publier ${products.length} produit(s) ?`
-    )
-  ) {
-    return;
-  }
-
-  try {
-    text(
-      "publishStatus",
-      "Publication en cours..."
-    );
-
-    await setDoc(
-      doc(db, "publicCatalog", "products"),
-      { products }
-    );
-
-    text(
-      "publishStatus",
-      "Catalogue publié."
-    );
-  } catch (e) {
-    text(
-      "publishStatus",
-      "Erreur : " + errorMessage(e)
-    );
-  }
-});
-
-// =====================================================
-// SAUVEGARDE JSON
-// =====================================================
-
-on("backup", "click", () => {
-  if (!admin || !ready) return;
-
-  downloadFile(
-    "sauvegarde_ultimate.json",
-    JSON.stringify(state, null, 2),
-    "application/json"
-  );
-
-  text(
-    "notice",
-    "Sauvegarde JSON préparée."
-  );
-});
-
-// =====================================================
-// RESTAURATION JSON
-// =====================================================
-
-on("restore", "change", async event => {
-  const file = event.target.files?.[0];
-
-  event.target.value = "";
-
-  if (!admin || !ready || !file) return;
-
-  try {
-    if (file.size > 900000) {
-      throw new Error(
-        "Fichier trop volumineux."
-      );
-    }
-
-    const restored = JSON.parse(
-      await file.text()
-    );
-
-    if (!validState(restored)) {
-      throw new Error(
-        "Sauvegarde invalide."
-      );
-    }
-
-    if (
-      !confirm(
-        "Remplacer les données actuelles ?"
-      )
-    ) {
+    if (!isAdmin || !adminReady) {
       return;
     }
 
-    state = restored;
-
-    markChanged();
-
-    text(
-      "notice",
-      "Restauration en cours de synchronisation."
-    );
-  } catch (e) {
-    text(
-      "notice",
-      "Erreur : " + errorMessage(e)
-    );
-  }
-});
-
-// =====================================================
-// IMPORTATION DES VENTES
-// =====================================================
-
-on("csvFile", "change", async event => {
-  const file = event.target.files?.[0];
-
-  event.target.value = "";
-
-  if (!admin || !ready || !file) return;
-
-  try {
-    if (file.size > 900000) {
-      throw new Error(
-        "CSV trop volumineux."
+    if (state.products.length >= 500) {
+      text(
+        "notice",
+        "Maximum 500 produits."
       );
+
+      return;
     }
 
-    const imported = parseCSV(
-      await file.text()
-    );
-
-    const existing = new Set(
-      state.sales.map(s => s.commande)
-    );
-
-    const next = clone(state);
-
-    let count = 0;
-
-    for (const sale of imported) {
-      if (!existing.has(sale.commande)) {
-        next.sales.push(sale);
-
-        existing.add(sale.commande);
-
-        count++;
-      }
-    }
-
-    if (!validState(next)) {
-      throw new Error(
-        "CSV invalide ou limite dépassée."
-      );
-    }
-
-    state = next;
-
-    if (count) {
-      markChanged();
-    }
-
-    text(
-      "notice",
-      `${count} vente(s) importée(s)
+   
