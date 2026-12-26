@@ -1,34 +1,14 @@
 "use strict";
 
-/*
-=====================================================
- MONEY AI BUSINESS ULTIMATE
- VERSION CORRIGEE AVEC DIAGNOSTIC FIREBASE
-=====================================================
+// =====================================================
+// MONEY AI BUSINESS ULTIMATE
+// VERSION CORRIGEE
+// =====================================================
 
- Fonctions :
- - Firebase Authentication
- - Firestore
- - Administration
- - Profils clients
- - Catalogue public
- - Gestion des produits
- - Importation CSV
- - Exportation CSV
- - Sauvegarde JSON
- - Restauration JSON
- - Synchronisation automatique
- - Diagnostic visible sur Android
- - Quatre langues
-
- Aucun achat automatique.
- Aucune publication automatique.
- Aucune suppression automatique de Firestore.
-=====================================================
-*/
+// Aucun achat ni publication automatique.
 
 // =====================================================
-// CONFIGURATION
+// CONFIGURATION FIREBASE
 // =====================================================
 
 const firebaseConfig = {
@@ -42,9 +22,26 @@ const firebaseConfig = {
 
 const ADMIN_UID = "YZrWR0H2xLcgccyQ4nOiqBjmPFg1";
 
-const STORAGE_KEY = "mai_ultimate_v2";
+// =====================================================
+// OUTILS
+// =====================================================
 
-const FIREBASE_VERSION = "13.5.1";
+const $ = id => document.getElementById(id);
+
+const text = (id, value) => {
+  if ($(id)) {
+    $(id).textContent = String(value);
+  }
+};
+
+const on = (id, event, fn) => {
+  $(id)?.addEventListener(event, fn);
+};
+
+const msg = e =>
+  e?.code || e?.message || String(e);
+
+const copy = x => structuredClone(x);
 
 const statuses = [
   "Idée",
@@ -55,330 +52,213 @@ const statuses = [
 ];
 
 // =====================================================
-// VARIABLES FIREBASE
+// PRODUITS INITIAUX
 // =====================================================
 
-let firebaseApp = null;
+const initial = () => ({
+  products: [
+    {
+      id: 1,
+      nom: "Inventaire Maison PRO Mobile V3.2",
+      categorie: "Maison",
+      prix: 19.90,
+      statut: "Brouillon"
+    },
+    {
+      id: 2,
+      nom: "Budget familial Excel",
+      categorie: "Maison",
+      prix: 14.90,
+      statut: "Idée"
+    },
+    {
+      id: 3,
+      nom: "Tableau de suivi factures",
+      categorie: "Gestion",
+      prix: 19.90,
+      statut: "Idée"
+    }
+  ],
+  sales: []
+});
+
+// =====================================================
+// VARIABLES
+// =====================================================
+
+let state = initial();
+
+let api = null;
 let auth = null;
 let db = null;
 
-let firebaseModules = null;
-
-let currentUser = null;
-let isAdmin = false;
-let adminReady = false;
+let user = null;
+let admin = false;
+let ready = false;
 
 let adminRef = null;
 let clientRef = null;
 
-let unsubscribeAdmin = null;
-let unsubscribeClient = null;
-let unsubscribeCatalog = null;
+let unsubs = [];
 
-let sessionId = 0;
-
+let session = 0;
 let revision = 0;
 let savedRevision = 0;
 
 let saving = false;
-let saveTimer = null;
-let retryTimer = null;
-let retryDelay = 2000;
+
+let timer = null;
+let retry = null;
 
 // =====================================================
-// OUTILS HTML
+// FILTRAGE DES PRODUITS
 // =====================================================
 
-function $(id) {
-  return document.getElementById(id);
-}
+const allowed = items =>
+  items.filter(
+    p =>
+      String(p?.categorie || "")
+        .trim()
+        .toLowerCase() !== "transport"
+  );
 
-function text(id, value) {
-  const element = $(id);
+// =====================================================
+// DIAGNOSTIC
+// =====================================================
 
-  if (element) {
-    element.textContent = String(value);
-  }
-}
+function report(message, error = false) {
+  text(
+    "cloudStatus",
+    (error ? "❌ " : "✅ ") + message
+  );
 
-function on(id, eventName, callback) {
-  const element = $(id);
-
-  if (element) {
-    element.addEventListener(
-      eventName,
-      callback
+  if (error) {
+    text(
+      "authStatus",
+      "❌ " + message
     );
   }
-}
 
-function errorMessage(error) {
-  if (!error) {
-    return "Erreur inconnue";
-  }
-
-  return error.message ||
-    error.code ||
-    String(error);
-}
-
-function clone(value) {
-  return structuredClone(value);
-}
-
-// =====================================================
-// DIAGNOSTIC FIREBASE
-// =====================================================
-
-let diagnosticStep = "Démarrage";
-
-function diagnostic(message, type = "info") {
-  const prefix = {
-    info: "ℹ️",
-    success: "✅",
-    warning: "⚠️",
-    error: "❌"
-  }[type] || "ℹ️";
-
-  const result = `${prefix} ${message}`;
-
-  console.log(
-    "[MONEY AI BUSINESS]",
-    result
-  );
-
-  text("cloudStatus", result);
-
-  if (type === "error") {
-    text("authStatus", result);
+  if (error) {
+    console.error(message);
+  } else {
+    console.log(message);
   }
 }
 
-function setDiagnosticStep(step) {
-  diagnosticStep = step;
-
-  diagnostic(
-    `Diagnostic : ${step}`
-  );
-}
-
-function showError(error, context = "") {
-  const message = errorMessage(error);
-
-  diagnostic(
-    `${context} : ${message}`,
-    "error"
-  );
-
-  console.error(
-    "[MONEY AI BUSINESS]",
-    context,
-    error
-  );
-}
-
 // =====================================================
-// CAPTURE DES ERREURS
+// ERREURS JAVASCRIPT
 // =====================================================
 
 window.addEventListener(
   "error",
-  event => {
-    showError(
-      event.error || event.message,
-      "Erreur JavaScript"
+  e => {
+    report(
+      "Erreur JavaScript : " +
+        (e.message || "inconnue"),
+      true
     );
   }
 );
 
 window.addEventListener(
   "unhandledrejection",
-  event => {
-    showError(
-      event.reason,
-      "Erreur asynchrone"
+  e => {
+    report(
+      "Erreur asynchrone : " +
+        msg(e.reason),
+      true
     );
   }
 );
 
 // =====================================================
-// PRODUITS INITIAUX
-// =====================================================
-
-const defaultProducts = [
-  {
-    id: 1,
-    nom: "Inventaire Maison PRO Mobile V3.2",
-    categorie: "Maison",
-    prix: 19.90,
-    statut: "Brouillon"
-  },
-  {
-    id: 2,
-    nom: "Budget familial Excel",
-    categorie: "Maison",
-    prix: 14.90,
-    statut: "Idée"
-  },
-  {
-    id: 3,
-    nom: "Tableau de suivi factures",
-    categorie: "Gestion",
-    prix: 19.90,
-    statut: "Idée"
-  }
-];
-
-function initialState() {
-  return {
-    products: clone(defaultProducts),
-    sales: []
-  };
-}
-
-let state = initialState();
-
-// =====================================================
 // VALIDATION DES DATES
 // =====================================================
 
-function validDate(value) {
+function validDate(s) {
   if (
-    typeof value !== "string" ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(value)
+    typeof s !== "string" ||
+    !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s)
   ) {
     return false;
   }
 
-  const [year, month, day] =
-    value.split("-").map(Number);
+  const [y, m, d] =
+    s.split("-").map(Number);
 
-  const date = new Date(
-    Date.UTC(year, month - 1, day)
+  const x = new Date(
+    Date.UTC(y, m - 1, d)
   );
 
   return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
+    x.getUTCFullYear() === y &&
+    x.getUTCMonth() === m - 1 &&
+    x.getUTCDate() === d
   );
 }
 
 // =====================================================
-// VALIDATION DES PRODUITS
+// VALIDATION DES DONNEES
 // =====================================================
 
-function validProduct(product) {
-  return (
-    product &&
-    Number.isSafeInteger(product.id) &&
-    product.id > 0 &&
-    typeof product.nom === "string" &&
-    product.nom.trim().length > 0 &&
-    product.nom.length <= 100 &&
-    typeof product.categorie === "string" &&
-    product.categorie.trim().length > 0 &&
-    product.categorie.length <= 40 &&
-    typeof product.prix === "number" &&
-    Number.isFinite(product.prix) &&
-    product.prix >= 0 &&
-    product.prix <= 100000 &&
-    statuses.includes(product.statut)
-  );
-}
-
-function isTransport(product) {
-  return String(
-    product?.categorie || ""
-  ).trim().toLowerCase() === "transport";
-}
-
-function allowedProducts(products) {
-  return products.filter(
-    product => !isTransport(product)
-  );
-}
-
-// =====================================================
-// VALIDATION DES VENTES
-// =====================================================
-
-function validSale(sale) {
-  return (
-    sale &&
-    validDate(sale.date) &&
-    typeof sale.commande === "string" &&
-    sale.commande.length > 0 &&
-    sale.commande.length <= 120 &&
-    typeof sale.produit === "string" &&
-    sale.produit.length > 0 &&
-    sale.produit.length <= 100 &&
-    typeof sale.montant === "number" &&
-    Number.isFinite(sale.montant) &&
-    Math.abs(sale.montant) <= 10000000 &&
-    ["CHF", "EUR", "USD"].includes(
-      sale.devise
-    )
-  );
-}
-
-// =====================================================
-// VALIDATION GENERALE
-// =====================================================
-
-function validState(data) {
+function validState(s) {
   if (
-    !data ||
-    !Array.isArray(data.products) ||
-    !Array.isArray(data.sales)
-  ) {
-    return false;
-  }
-
-  if (
-    data.products.length > 500 ||
-    data.sales.length > 10000
+    !s ||
+    !Array.isArray(s.products) ||
+    !Array.isArray(s.sales) ||
+    s.products.length > 500 ||
+    s.sales.length > 10000
   ) {
     return false;
   }
 
   const ids = new Set();
 
-  for (const product of data.products) {
+  for (const p of s.products) {
     if (
-      !validProduct(product) ||
-      ids.has(product.id)
+      !p ||
+      !Number.isSafeInteger(p.id) ||
+      p.id < 1 ||
+      ids.has(p.id) ||
+      typeof p.nom !== "string" ||
+      !p.nom.trim() ||
+      p.nom.length > 100 ||
+      typeof p.categorie !== "string" ||
+      !p.categorie.trim() ||
+      p.categorie.length > 40 ||
+      !Number.isFinite(p.prix) ||
+      p.prix < 0 ||
+      p.prix > 100000 ||
+      !statuses.includes(p.statut)
     ) {
       return false;
     }
 
-    ids.add(product.id);
+    ids.add(p.id);
   }
 
-  if (!data.sales.every(validSale)) {
-    return false;
+  for (const x of s.sales) {
+    if (
+      !x ||
+      !validDate(x.date) ||
+      typeof x.commande !== "string" ||
+      !x.commande ||
+      x.commande.length > 120 ||
+      typeof x.produit !== "string" ||
+      !x.produit ||
+      x.produit.length > 100 ||
+      !Number.isFinite(x.montant) ||
+      Math.abs(x.montant) > 10000000 ||
+      !["CHF", "EUR", "USD"].includes(x.devise)
+    ) {
+      return false;
+    }
   }
 
-  const size = new TextEncoder().encode(
-    JSON.stringify(data)
-  ).length;
-
-  return size < 900000;
-}
-
-// =====================================================
-// PROFILS CLIENTS
-// =====================================================
-
-function validProfile(profile) {
   return (
-    profile &&
-    typeof profile.displayName === "string" &&
-    profile.displayName.trim().length > 0 &&
-    profile.displayName.length <= 80 &&
-    ["fr", "en", "de", "es"].includes(
-      profile.language
-    )
+    new TextEncoder()
+      .encode(JSON.stringify(s)).length < 900000
   );
 }
 
@@ -386,61 +266,42 @@ function validProfile(profile) {
 // GESTION DES ACCES
 // =====================================================
 
-function setAccess(role, allowed) {
-  const sectionId =
+function access(role, yes) {
+  const section = $(
     role === "admin"
       ? "dashboard"
-      : "client";
+      : "client"
+  );
 
-  const navigationId =
+  const nav = $(
     role === "admin"
       ? "adminNav"
-      : "clientNav";
-
-  const section = $(sectionId);
-  const navigation = $(navigationId);
+      : "clientNav"
+  );
 
   if (section) {
-    section.hidden = !allowed;
+    section.hidden = !yes;
 
     section.classList.toggle(
       "allowed",
-      allowed
+      yes
     );
   }
 
-  if (navigation) {
-    navigation.hidden = !allowed;
+  if (nav) {
+    nav.hidden = !yes;
   }
 
   if (
-    !allowed &&
-    location.hash === "#" + sectionId
+    !yes &&
+    location.hash ===
+      "#" + (
+        role === "admin"
+          ? "dashboard"
+          : "client"
+      )
   ) {
     location.hash = "#account";
-  }
-}
-
-function updateRoleStatus() {
-  if (!currentUser) {
-    text(
-      "roleStatus",
-      "🔒 Aucun utilisateur connecté."
-    );
-
-    return;
-  }
-
-  if (isAdmin) {
-    text(
-      "roleStatus",
-      "👑 Administrateur authentifié."
-    );
-  } else {
-    text(
-      "roleStatus",
-      "👤 Client authentifié."
-    );
   }
 }
 
@@ -448,140 +309,123 @@ function updateRoleStatus() {
 // TABLEAU DE BORD
 // =====================================================
 
-function renderDashboard() {
-  const table = $("products");
+function render() {
+  const tbody = $("products");
 
-  if (table) {
-    table.replaceChildren();
+  tbody?.replaceChildren();
 
-    if (isAdmin) {
-      for (const product of state.products) {
-        const row =
-          document.createElement("tr");
+  if (admin && tbody) {
+    for (const p of state.products) {
+      const tr =
+        document.createElement("tr");
 
-        const values = [
-          product.nom,
-          product.categorie,
-          product.prix.toFixed(2)
-        ];
-
-        for (const value of values) {
-          const cell =
-            document.createElement("td");
-
-          cell.textContent = value;
-
-          row.appendChild(cell);
-        }
-
-        const statusCell =
+      for (const v of [
+        p.nom,
+        p.categorie,
+        p.prix.toFixed(2)
+      ]) {
+        const td =
           document.createElement("td");
 
-        const select =
-          document.createElement("select");
+        td.textContent = v;
+        tr.append(td);
+      }
 
-        for (const status of statuses) {
-          const option =
-            document.createElement("option");
+      const td =
+        document.createElement("td");
 
-          option.value = status;
-          option.textContent = status;
+      const sel =
+        document.createElement("select");
 
-          select.appendChild(option);
-        }
+      for (const s of statuses) {
+        const opt =
+          document.createElement("option");
 
-        select.value = product.statut;
-        select.disabled = !adminReady;
+        opt.value = s;
+        opt.textContent = s;
 
-        select.addEventListener(
-          "change",
-          () => {
-            if (!isAdmin || !adminReady) {
-              return;
-            }
+        sel.append(opt);
+      }
 
-            product.statut = select.value;
+      sel.value = p.statut;
+      sel.disabled = !ready;
 
-            markChanged();
+      sel.addEventListener(
+        "change",
+        () => {
+          if (!admin || !ready) {
+            return;
           }
-        );
 
-        statusCell.appendChild(select);
-        row.appendChild(statusCell);
+          p.statut = sel.value;
+          changed();
+        }
+      );
 
-        const actionCell =
-          document.createElement("td");
+      td.append(sel);
+      tr.append(td);
 
-        const removeButton =
-          document.createElement("button");
+      const act =
+        document.createElement("td");
 
-        removeButton.type = "button";
-        removeButton.textContent = "Retirer";
-        removeButton.disabled = !adminReady;
+      const btn =
+        document.createElement("button");
 
-        removeButton.addEventListener(
-          "click",
-          () => {
-            if (!isAdmin || !adminReady) {
-              return;
-            }
+      btn.type = "button";
+      btn.textContent = "Retirer";
+      btn.disabled = !ready;
 
-            if (
-              !confirm(
-                "Retirer ce produit du tableau de bord ?"
-              )
-            ) {
-              return;
-            }
-
+      btn.addEventListener(
+        "click",
+        () => {
+          if (
+            admin &&
+            ready &&
+            confirm("Retirer ce produit ?")
+          ) {
             state.products =
               state.products.filter(
-                item => item.id !== product.id
+                x => x.id !== p.id
               );
 
-            markChanged();
+            changed();
           }
-        );
+        }
+      );
 
-        actionCell.appendChild(
-          removeButton
-        );
-
-        row.appendChild(actionCell);
-        table.appendChild(row);
-      }
+      act.append(btn);
+      tr.append(act);
+      tbody.append(tr);
     }
   }
 
   text(
     "count",
-    isAdmin ? state.products.length : 0
+    admin ? state.products.length : 0
   );
 
   text(
     "published",
-    isAdmin
-      ? allowedProducts(state.products)
+    admin
+      ? allowed(state.products)
           .filter(
-            product =>
-              product.statut === "Publié"
+            p => p.statut === "Publié"
           ).length
       : 0
   );
 
   text(
     "sales",
-    isAdmin ? state.sales.length : 0
+    admin ? state.sales.length : 0
   );
 
-  const revenue = isAdmin
+  const revenue = admin
     ? state.sales
         .filter(
-          sale => sale.devise === "CHF"
+          x => x.devise === "CHF"
         )
         .reduce(
-          (total, sale) =>
-            total + sale.montant,
+          (n, x) => n + x.montant,
           0
         )
     : 0;
@@ -592,50 +436,29 @@ function renderDashboard() {
   );
 
   document.querySelectorAll(
-    "#dashboard input, " +
-    "#dashboard button, " +
+    "#dashboard input," +
+    "#dashboard button," +
     "#dashboard select"
-  ).forEach(element => {
-    element.disabled =
-      !isAdmin || !adminReady;
-  });
-}
-
-// =====================================================
-// SAUVEGARDE LOCALE
-// =====================================================
-
-function saveLocalBackup() {
-  if (!isAdmin) {
-    return;
-  }
-
-  try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(state)
-    );
-  } catch (error) {
-    console.warn(
-      "Sauvegarde locale impossible",
-      error
-    );
-  }
+  ).forEach(
+    el => {
+      el.disabled = !admin || !ready;
+    }
+  );
 }
 
 // =====================================================
 // MODIFICATIONS
 // =====================================================
 
-function markChanged() {
-  if (!isAdmin || !adminReady) {
-    return;
-  }
-
-  if (!validState(state)) {
-    diagnostic(
-      "Données invalides ou trop volumineuses.",
-      "error"
+function changed() {
+  if (
+    !admin ||
+    !ready ||
+    !validState(state)
+  ) {
+    text(
+      "notice",
+      "Données invalides ou accès refusé."
     );
 
     return;
@@ -643,14 +466,22 @@ function markChanged() {
 
   revision++;
 
-  saveLocalBackup();
-  renderDashboard();
+  try {
+    localStorage.setItem(
+      "mai_ultimate_v2",
+      JSON.stringify(state)
+    );
+  } catch (error) {
+    console.warn(error);
+  }
 
-  clearTimeout(saveTimer);
-  clearTimeout(retryTimer);
+  render();
 
-  saveTimer = setTimeout(
-    syncFirestore,
+  clearTimeout(timer);
+  clearTimeout(retry);
+
+  timer = setTimeout(
+    sync,
     700
   );
 }
@@ -659,72 +490,57 @@ function markChanged() {
 // SYNCHRONISATION FIRESTORE
 // =====================================================
 
-async function syncFirestore() {
+async function sync() {
   if (
     saving ||
-    !isAdmin ||
-    !adminReady ||
+    !admin ||
+    !ready ||
     !adminRef ||
-    !currentUser ||
-    !firebaseModules
+    !user
   ) {
     return;
   }
 
   saving = true;
 
-  const activeSession = sessionId;
+  const sid = session;
 
   try {
     while (
       savedRevision < revision &&
-      activeSession === sessionId
+      sid === session
     ) {
-      const targetRevision = revision;
+      const r = revision;
 
-      const snapshot = clone(state);
-
-      diagnostic(
+      report(
         "Synchronisation Firestore..."
       );
 
-      await firebaseModules.setDoc(
+      await api.setDoc(
         adminRef,
-        snapshot
+        copy(state)
       );
 
-      if (activeSession !== sessionId) {
+      if (sid !== session) {
         return;
       }
 
-      savedRevision = targetRevision;
-      retryDelay = 2000;
+      savedRevision = r;
 
-      diagnostic(
-        "Données synchronisées.",
-        "success"
+      report(
+        "Données synchronisées."
       );
     }
-  } catch (error) {
-    showError(
-      error,
-      "Synchronisation Firestore"
+  } catch (e) {
+    report(
+      "Synchronisation : " + msg(e),
+      true
     );
 
-    if (
-      activeSession === sessionId &&
-      isAdmin
-    ) {
-      clearTimeout(retryTimer);
-
-      retryTimer = setTimeout(
-        syncFirestore,
-        retryDelay
-      );
-
-      retryDelay = Math.min(
-        retryDelay * 2,
-        60000
+    if (sid === session) {
+      retry = setTimeout(
+        sync,
+        5000
       );
     }
   } finally {
@@ -736,26 +552,28 @@ async function syncFirestore() {
 // CATALOGUE PUBLIC
 // =====================================================
 
-function renderCatalog(products) {
-  const storefront = $("storefront");
+function catalog(products) {
+  const box = $("storefront");
 
-  if (!storefront) {
+  if (!box) {
     return;
   }
 
-  storefront.replaceChildren();
+  box.replaceChildren();
 
-  const clean = allowedProducts(
-    Array.isArray(products) ? products : []
-  ).filter(product =>
-    product &&
-    typeof product.nom === "string" &&
-    typeof product.categorie === "string" &&
-    typeof product.prix === "number" &&
-    Number.isFinite(product.prix)
+  const list = allowed(
+    Array.isArray(products)
+      ? products
+      : []
+  ).filter(
+    p =>
+      p &&
+      typeof p.nom === "string" &&
+      typeof p.categorie === "string" &&
+      Number.isFinite(p.prix)
   );
 
-  for (const product of clean) {
+  for (const p of list) {
     const card =
       document.createElement("article");
 
@@ -764,13 +582,12 @@ function renderCatalog(products) {
     const title =
       document.createElement("h3");
 
-    title.textContent = product.nom;
+    title.textContent = p.nom;
 
     const category =
       document.createElement("p");
 
-    category.textContent =
-      product.categorie;
+    category.textContent = p.categorie;
 
     const price =
       document.createElement("p");
@@ -778,31 +595,32 @@ function renderCatalog(products) {
     price.className = "price";
 
     price.textContent =
-      product.prix.toFixed(2) + " CHF";
+      p.prix.toFixed(2) + " CHF";
 
-    const button =
+    const btn =
       document.createElement("button");
 
-    button.type = "button";
-    button.disabled = true;
+    btn.type = "button";
+    btn.disabled = true;
 
-    button.textContent =
+    btn.textContent =
       "Achat bientôt disponible";
 
     card.append(
       title,
       category,
       price,
-      button
+      btn
     );
 
-    storefront.appendChild(card);
+    box.append(card);
   }
 
   text(
     "catalogStatus",
-    clean.length
-      ? `${clean.length} produit(s) disponible(s).`
+    list.length
+      ? list.length +
+          " produit(s) disponible(s)."
       : "Aucun produit publié."
   );
 }
@@ -811,29 +629,24 @@ function renderCatalog(products) {
 // TELECHARGEMENT
 // =====================================================
 
-function downloadFile(
-  filename,
-  content,
-  mimeType
-) {
-  const blob = new Blob(
-    [content],
-    { type: mimeType }
+function download(name, content, type) {
+  const url = URL.createObjectURL(
+    new Blob(
+      [content],
+      { type }
+    )
   );
 
-  const url =
-    URL.createObjectURL(blob);
-
-  const link =
+  const a =
     document.createElement("a");
 
-  link.href = url;
-  link.download = filename;
+  a.href = url;
+  a.download = name;
 
-  document.body.appendChild(link);
+  document.body.append(a);
 
-  link.click();
-  link.remove();
+  a.click();
+  a.remove();
 
   setTimeout(
     () => URL.revokeObjectURL(url),
@@ -842,20 +655,18 @@ function downloadFile(
 }
 
 // =====================================================
-// CSV
+// IMPORT CSV
 // =====================================================
 
-function parseCSV(source) {
-  const clean = source.replace(
+function csvParse(source) {
+  const raw = source.replace(
     /^\uFEFF/,
     ""
   );
 
-  const firstLine =
-    clean.split(/\r?\n/)[0];
-
-  const separator =
-    firstLine.includes(";")
+  const sep = raw
+    .split(/\r?\n/)[0]
+    .includes(";")
       ? ";"
       : ",";
 
@@ -865,13 +676,13 @@ function parseCSV(source) {
   let field = "";
   let quoted = false;
 
-  for (let i = 0; i < clean.length; i++) {
-    const char = clean[i];
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i];
 
-    if (char === '"') {
+    if (c === '"') {
       if (
         quoted &&
-        clean[i + 1] === '"'
+        raw[i + 1] === '"'
       ) {
         field += '"';
         i++;
@@ -880,20 +691,17 @@ function parseCSV(source) {
       }
     } else if (
       !quoted &&
-      char === separator
+      c === sep
     ) {
       row.push(field);
       field = "";
     } else if (
       !quoted &&
-      (
-        char === "\n" ||
-        char === "\r"
-      )
+      (c === "\n" || c === "\r")
     ) {
       if (
-        char === "\r" &&
-        clean[i + 1] === "\n"
+        c === "\r" &&
+        raw[i + 1] === "\n"
       ) {
         i++;
       }
@@ -903,7 +711,7 @@ function parseCSV(source) {
 
       if (
         row.some(
-          value => value.trim()
+          x => x.trim()
         )
       ) {
         rows.push(row);
@@ -911,13 +719,13 @@ function parseCSV(source) {
 
       row = [];
     } else {
-      field += char;
+      field += c;
     }
   }
 
   if (quoted) {
-    throw new Error(
-      "CSV invalide : guillemets non fermés."
+    throw Error(
+      "Guillemets CSV non fermés"
     );
   }
 
@@ -925,69 +733,65 @@ function parseCSV(source) {
 
   if (
     row.some(
-      value => value.trim()
+      x => x.trim()
     )
   ) {
     rows.push(row);
   }
 
   if (rows.length < 2) {
-    throw new Error(
-      "CSV vide ou incomplet."
-    );
+    throw Error("CSV vide");
   }
 
-  const columns = rows.shift().map(
-    value =>
-      value.trim().toLowerCase()
+  const headers = rows.shift().map(
+    x => x.trim().toLowerCase()
   );
 
-  for (const key of [
+  for (const k of [
     "date",
     "produit",
     "montant",
     "devise",
     "commande"
   ]) {
-    if (!columns.includes(key)) {
-      throw new Error(
-        "Colonne manquante : " + key
+    if (!headers.includes(k)) {
+      throw Error(
+        "Colonne manquante : " + k
       );
     }
   }
 
   return rows.map(values => {
     if (
-      values.length !== columns.length
+      values.length !== headers.length
     ) {
-      throw new Error(
-        "Nombre de colonnes CSV invalide."
+      throw Error(
+        "Colonnes CSV invalides"
       );
     }
 
-    const sale = {};
+    const x = {};
 
-    columns.forEach(
-      (key, index) => {
-        sale[key] =
-          values[index].trim();
+    headers.forEach(
+      (k, i) => {
+        x[k] = values[i].trim();
       }
     );
 
     return {
-      date: sale.date,
-      produit: sale.produit,
+      date: x.date,
+      produit: x.produit,
       montant: Number(
-        sale.montant.replace(",", ".")
+        x.montant.replace(",", ".")
       ),
-      devise: sale.devise,
-      commande: sale.commande
+      devise: x.devise,
+      commande: x.commande
     };
   });
 }
 
 // =====================================================
-// TRADUCTIONS
+// LANGUES
 // =====================================================
 
 const translations = {
@@ -1012,11 +816,10 @@ const translations = {
   ]
 };
 
-function applyLanguage(language) {
-  const lang =
-    translations[language]
-      ? language
-      : "fr";
+function language(lang) {
+  if (!translations[lang]) {
+    lang = "fr";
+  }
 
   document.documentElement.lang = lang;
 
@@ -1038,21 +841,13 @@ function applyLanguage(language) {
 on(
   "language",
   "change",
-  event => {
-    applyLanguage(
-      event.target.value
-    );
-  }
+  e => language(e.target.value)
 );
 
 on(
   "clientLanguage",
   "change",
-  event => {
-    applyLanguage(
-      event.target.value
-    );
-  }
+  e => language(e.target.value)
 );
 
 // =====================================================
@@ -1062,20 +857,322 @@ on(
 on(
   "addProduct",
   "submit",
-  event => {
-    event.preventDefault();
+  e => {
+    e.preventDefault();
 
-    if (!isAdmin || !adminReady) {
+    if (!admin || !ready) {
       return;
     }
 
-    if (state.products.length >= 500) {
+    const nom =
+      $("productName")?.value.trim();
+
+    const categorie =
+      $("productCategory")?.value.trim();
+
+    const prix = Number(
+      $("productPrice")?.value
+    );
+
+    if (
+      state.products.length >= 500 ||
+      !nom ||
+      nom.length > 100 ||
+      !categorie ||
+      categorie.length > 40 ||
+      categorie.toLowerCase() ===
+        "transport" ||
+      !Number.isFinite(prix) ||
+      prix < 0 ||
+      prix > 100000
+    ) {
       text(
         "notice",
-        "Maximum 500 produits."
+        "Produit invalide ou limite atteinte."
       );
 
       return;
     }
 
-   
+    state.products.push({
+      id: Math.max(
+        Date.now(),
+        ...state.products.map(
+          p => p.id + 1
+        ),
+        1
+      ),
+      nom,
+      categorie,
+      prix,
+      statut: "Idée"
+    });
+
+    changed();
+
+    e.target.reset();
+
+    text(
+      "notice",
+      "Produit ajouté."
+    );
+  }
+);
+
+// =====================================================
+// PUBLICATION MANUELLE
+// =====================================================
+
+on(
+  "publishCatalog",
+  "click",
+  async () => {
+    if (
+      !admin ||
+      !ready ||
+      !db
+    ) {
+      return;
+    }
+
+    await sync();
+
+    if (
+      savedRevision !== revision
+    ) {
+      text(
+        "publishStatus",
+        "Synchronisation incomplète."
+      );
+
+      return;
+    }
+
+    const products = allowed(
+      state.products
+    )
+      .filter(
+        p => p.statut === "Publié"
+      )
+      .map(
+        ({ nom, categorie, prix }) => ({
+          nom,
+          categorie,
+          prix
+        })
+      );
+
+    if (
+      !confirm(
+        `Publier ${products.length} produit(s) ?`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      await api.setDoc(
+        api.doc(
+          db,
+          "publicCatalog",
+          "products"
+        ),
+        { products }
+      );
+
+      text(
+        "publishStatus",
+        "Catalogue publié."
+      );
+    } catch (e) {
+      text(
+        "publishStatus",
+        "Erreur : " + msg(e)
+      );
+    }
+  }
+);
+
+// =====================================================
+// SAUVEGARDE JSON
+// =====================================================
+
+on(
+  "backup",
+  "click",
+  () => {
+    if (admin && ready) {
+      download(
+        "sauvegarde_ultimate.json",
+        JSON.stringify(
+          state,
+          null,
+          2
+        ),
+        "application/json"
+      );
+    }
+  }
+);
+
+// =====================================================
+// RESTAURATION JSON
+// =====================================================
+
+on(
+  "restore",
+  "change",
+  async e => {
+    const file =
+      e.target.files?.[0];
+
+    e.target.value = "";
+
+    if (
+      !admin ||
+      !ready ||
+      !file
+    ) {
+      return;
+    }
+
+    try {
+      if (file.size > 900000) {
+        throw Error(
+          "Fichier trop volumineux"
+        );
+      }
+
+      const s = JSON.parse(
+        await file.text()
+      );
+
+      if (!validState(s)) {
+        throw Error(
+          "Sauvegarde invalide"
+        );
+      }
+
+      if (
+        !confirm(
+          "Remplacer les données actuelles ?"
+        )
+      ) {
+        return;
+      }
+
+      state = s;
+
+      changed();
+
+      text(
+        "notice",
+        "Restauration en cours de synchronisation."
+      );
+    } catch (err) {
+      text(
+        "notice",
+        msg(err)
+      );
+    }
+  }
+);
+
+// =====================================================
+// IMPORT CSV
+// =====================================================
+
+on(
+  "csvFile",
+  "change",
+  async e => {
+    const file =
+      e.target.files?.[0];
+
+    e.target.value = "";
+
+    if (
+      !admin ||
+      !ready ||
+      !file
+    ) {
+      return;
+    }
+
+    try {
+      if (file.size > 900000) {
+        throw Error(
+          "CSV trop volumineux"
+        );
+      }
+
+      const rows = csvParse(
+        await file.text()
+      );
+
+      const next = copy(state);
+
+      const ids = new Set(
+        next.sales.map(
+          x => x.commande
+        )
+      );
+
+      let count = 0;
+
+      for (const row of rows) {
+        if (
+          !ids.has(row.commande)
+        ) {
+          next.sales.push(row);
+
+          ids.add(
+            row.commande
+          );
+
+          count++;
+        }
+      }
+
+      if (!validState(next)) {
+        throw Error(
+          "Ventes invalides"
+        );
+      }
+
+      state = next;
+
+      if (count) {
+        changed();
+      }
+
+      text(
+        "notice",
+        count +
+          " vente(s) importée(s)."
+      );
+    } catch (err) {
+      text(
+        "notice",
+        msg(err)
+      );
+    }
+  }
+);
+
+// =====================================================
+// EXPORT CSV
+// =====================================================
+
+on(
+  "exportCSV",
+  "click",
+  () => {
+    if (!admin || !ready) {
+      return;
+    }
+
+    const q = x =>
+      '"' +
+      String(x).replace(
+      
