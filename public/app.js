@@ -1,15 +1,12 @@
 "use strict";
 
-// =====================================================
 // MONEY AI BUSINESS ULTIMATE
-// VERSION CORRIGEE
-// =====================================================
-
+// Version avec diagnostic Firebase
 // Aucun achat ni publication automatique.
 
-// =====================================================
-// CONFIGURATION FIREBASE
-// =====================================================
+// ============================================
+// CONFIGURATION
+// ============================================
 
 const firebaseConfig = {
   apiKey: "AIzaSyDrmbCEaGjchOoP2awofEEJjzCJgiGhsYA",
@@ -22,26 +19,7 @@ const firebaseConfig = {
 
 const ADMIN_UID = "YZrWR0H2xLcgccyQ4nOiqBjmPFg1";
 
-// =====================================================
-// OUTILS
-// =====================================================
-
-const $ = id => document.getElementById(id);
-
-const text = (id, value) => {
-  if ($(id)) {
-    $(id).textContent = String(value);
-  }
-};
-
-const on = (id, event, fn) => {
-  $(id)?.addEventListener(event, fn);
-};
-
-const msg = e =>
-  e?.code || e?.message || String(e);
-
-const copy = x => structuredClone(x);
+const STORAGE_KEY = "mai_ultimate_v2";
 
 const statuses = [
   "Idée",
@@ -51,42 +29,97 @@ const statuses = [
   "Publié"
 ];
 
-// =====================================================
-// PRODUITS INITIAUX
-// =====================================================
+// ============================================
+// OUTILS
+// ============================================
 
-const initial = () => ({
-  products: [
-    {
-      id: 1,
-      nom: "Inventaire Maison PRO Mobile V3.2",
-      categorie: "Maison",
-      prix: 19.90,
-      statut: "Brouillon"
-    },
-    {
-      id: 2,
-      nom: "Budget familial Excel",
-      categorie: "Maison",
-      prix: 14.90,
-      statut: "Idée"
-    },
-    {
-      id: 3,
-      nom: "Tableau de suivi factures",
-      categorie: "Gestion",
-      prix: 19.90,
-      statut: "Idée"
-    }
-  ],
-  sales: []
+const $ = id => document.getElementById(id);
+
+function text(id, value) {
+  const element = $(id);
+  if (element) element.textContent = String(value);
+}
+
+function on(id, event, callback) {
+  const element = $(id);
+  if (element) element.addEventListener(event, callback);
+}
+
+function errorMessage(error) {
+  return error?.code || error?.message || String(error);
+}
+
+function clone(value) {
+  return structuredClone(value);
+}
+
+function report(message, error = false) {
+  const result = (error ? "❌ " : "✅ ") + message;
+
+  text("cloudStatus", result);
+
+  if (error) {
+    text("authStatus", result);
+    console.error(result);
+  } else {
+    console.log(result);
+  }
+}
+
+window.addEventListener("error", event => {
+  report(
+    "Erreur JavaScript : " +
+    (event.message || "inconnue"),
+    true
+  );
 });
 
-// =====================================================
-// VARIABLES
-// =====================================================
+window.addEventListener("unhandledrejection", event => {
+  report(
+    "Erreur asynchrone : " +
+    errorMessage(event.reason),
+    true
+  );
+});
 
-let state = initial();
+// ============================================
+// DONNEES INITIALES
+// ============================================
+
+function initialState() {
+  return {
+    products: [
+      {
+        id: 1,
+        nom: "Inventaire Maison PRO Mobile V3.2",
+        categorie: "Maison",
+        prix: 19.90,
+        statut: "Brouillon"
+      },
+      {
+        id: 2,
+        nom: "Budget familial Excel",
+        categorie: "Maison",
+        prix: 14.90,
+        statut: "Idée"
+      },
+      {
+        id: 3,
+        nom: "Tableau de suivi factures",
+        categorie: "Gestion",
+        prix: 19.90,
+        statut: "Idée"
+      }
+    ],
+    sales: []
+  };
+}
+
+// ============================================
+// VARIABLES
+// ============================================
+
+let state = initialState();
 
 let api = null;
 let auth = null;
@@ -99,123 +132,55 @@ let ready = false;
 let adminRef = null;
 let clientRef = null;
 
-let unsubs = [];
+let subscriptions = [];
 
 let session = 0;
 let revision = 0;
 let savedRevision = 0;
 
 let saving = false;
+let saveTimer = null;
+let retryTimer = null;
 
-let timer = null;
-let retry = null;
+// ============================================
+// VALIDATION
+// ============================================
 
-// =====================================================
-// FILTRAGE DES PRODUITS
-// =====================================================
-
-const allowed = items =>
-  items.filter(
-    p =>
-      String(p?.categorie || "")
-        .trim()
-        .toLowerCase() !== "transport"
-  );
-
-// =====================================================
-// DIAGNOSTIC
-// =====================================================
-
-function report(message, error = false) {
-  text(
-    "cloudStatus",
-    (error ? "❌ " : "✅ ") + message
-  );
-
-  if (error) {
-    text(
-      "authStatus",
-      "❌ " + message
-    );
-  }
-
-  if (error) {
-    console.error(message);
-  } else {
-    console.log(message);
-  }
-}
-
-// =====================================================
-// ERREURS JAVASCRIPT
-// =====================================================
-
-window.addEventListener(
-  "error",
-  e => {
-    report(
-      "Erreur JavaScript : " +
-        (e.message || "inconnue"),
-      true
-    );
-  }
-);
-
-window.addEventListener(
-  "unhandledrejection",
-  e => {
-    report(
-      "Erreur asynchrone : " +
-        msg(e.reason),
-      true
-    );
-  }
-);
-
-// =====================================================
-// VALIDATION DES DATES
-// =====================================================
-
-function validDate(s) {
+function validDate(value) {
   if (
-    typeof s !== "string" ||
-    !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s)
+    typeof value !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(value)
   ) {
     return false;
   }
 
-  const [y, m, d] =
-    s.split("-").map(Number);
+  const [year, month, day] = value.split("-").map(Number);
 
-  const x = new Date(
-    Date.UTC(y, m - 1, d)
+  const date = new Date(
+    Date.UTC(year, month - 1, day)
   );
 
   return (
-    x.getUTCFullYear() === y &&
-    x.getUTCMonth() === m - 1 &&
-    x.getUTCDate() === d
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
   );
 }
 
-// =====================================================
-// VALIDATION DES DONNEES
-// =====================================================
-
-function validState(s) {
+function validState(data) {
   if (
-    !s ||
-    !Array.isArray(s.products) ||
-    !Array.isArray(s.sales) ||
-    s.products.length > 500 ||
-    s.sales.length > 10000
+    !data ||
+    !Array.isArray(data.products) ||
+    !Array.isArray(data.sales) ||
+    data.products.length > 500 ||
+    data.sales.length > 10000
   ) {
     return false;
   }
 
   const ids = new Set();
 
-  for (const p of s.products) {
+  for (const p of data.products) {
     if (
       !p ||
       !Number.isSafeInteger(p.id) ||
@@ -238,229 +203,176 @@ function validState(s) {
     ids.add(p.id);
   }
 
-  for (const x of s.sales) {
+  for (const sale of data.sales) {
     if (
-      !x ||
-      !validDate(x.date) ||
-      typeof x.commande !== "string" ||
-      !x.commande ||
-      x.commande.length > 120 ||
-      typeof x.produit !== "string" ||
-      !x.produit ||
-      x.produit.length > 100 ||
-      !Number.isFinite(x.montant) ||
-      Math.abs(x.montant) > 10000000 ||
-      !["CHF", "EUR", "USD"].includes(x.devise)
+      !sale ||
+      !validDate(sale.date) ||
+      typeof sale.commande !== "string" ||
+      !sale.commande ||
+      sale.commande.length > 120 ||
+      typeof sale.produit !== "string" ||
+      !sale.produit ||
+      sale.produit.length > 100 ||
+      !Number.isFinite(sale.montant) ||
+      Math.abs(sale.montant) > 10000000 ||
+      !["CHF", "EUR", "USD"].includes(sale.devise)
     ) {
       return false;
     }
   }
 
-  return (
-    new TextEncoder()
-      .encode(JSON.stringify(s)).length < 900000
+  return new TextEncoder()
+    .encode(JSON.stringify(data)).length < 900000;
+}
+
+// ============================================
+// FILTRAGE
+// ============================================
+
+function allowedProducts(products) {
+  return products.filter(product =>
+    String(product?.categorie || "")
+      .trim()
+      .toLowerCase() !== "transport"
   );
 }
 
-// =====================================================
-// GESTION DES ACCES
-// =====================================================
+// ============================================
+// ACCES
+// ============================================
 
-function access(role, yes) {
-  const section = $(
-    role === "admin"
-      ? "dashboard"
-      : "client"
-  );
+function setAccess(role, allowed) {
+  const sectionId =
+    role === "admin" ? "dashboard" : "client";
 
-  const nav = $(
-    role === "admin"
-      ? "adminNav"
-      : "clientNav"
-  );
+  const navId =
+    role === "admin" ? "adminNav" : "clientNav";
+
+  const section = $(sectionId);
+  const nav = $(navId);
 
   if (section) {
-    section.hidden = !yes;
-
-    section.classList.toggle(
-      "allowed",
-      yes
-    );
+    section.hidden = !allowed;
+    section.classList.toggle("allowed", allowed);
   }
 
-  if (nav) {
-    nav.hidden = !yes;
-  }
+  if (nav) nav.hidden = !allowed;
 
   if (
-    !yes &&
-    location.hash ===
-      "#" + (
-        role === "admin"
-          ? "dashboard"
-          : "client"
-      )
+    !allowed &&
+    location.hash === "#" + sectionId
   ) {
     location.hash = "#account";
   }
 }
 
-// =====================================================
+// ============================================
 // TABLEAU DE BORD
-// =====================================================
+// ============================================
 
-function render() {
+function renderDashboard() {
   const tbody = $("products");
 
-  tbody?.replaceChildren();
+  if (tbody) tbody.replaceChildren();
 
   if (admin && tbody) {
-    for (const p of state.products) {
-      const tr =
-        document.createElement("tr");
+    for (const product of state.products) {
+      const row = document.createElement("tr");
 
-      for (const v of [
-        p.nom,
-        p.categorie,
-        p.prix.toFixed(2)
+      for (const value of [
+        product.nom,
+        product.categorie,
+        product.prix.toFixed(2)
       ]) {
-        const td =
-          document.createElement("td");
-
-        td.textContent = v;
-        tr.append(td);
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
       }
 
-      const td =
-        document.createElement("td");
+      const statusCell = document.createElement("td");
+      const select = document.createElement("select");
 
-      const sel =
-        document.createElement("select");
-
-      for (const s of statuses) {
-        const opt =
-          document.createElement("option");
-
-        opt.value = s;
-        opt.textContent = s;
-
-        sel.append(opt);
+      for (const status of statuses) {
+        const option = document.createElement("option");
+        option.value = status;
+        option.textContent = status;
+        select.appendChild(option);
       }
 
-      sel.value = p.statut;
-      sel.disabled = !ready;
+      select.value = product.statut;
+      select.disabled = !ready;
 
-      sel.addEventListener(
-        "change",
-        () => {
-          if (!admin || !ready) {
-            return;
-          }
+      select.addEventListener("change", () => {
+        if (!admin || !ready) return;
 
-          p.statut = sel.value;
-          changed();
-        }
-      );
+        product.statut = select.value;
+        markChanged();
+      });
 
-      td.append(sel);
-      tr.append(td);
+      statusCell.appendChild(select);
+      row.appendChild(statusCell);
 
-      const act =
-        document.createElement("td");
+      const actionCell = document.createElement("td");
+      const button = document.createElement("button");
 
-      const btn =
-        document.createElement("button");
+      button.type = "button";
+      button.textContent = "Retirer";
+      button.disabled = !ready;
 
-      btn.type = "button";
-      btn.textContent = "Retirer";
-      btn.disabled = !ready;
+      button.addEventListener("click", () => {
+        if (!admin || !ready) return;
 
-      btn.addEventListener(
-        "click",
-        () => {
-          if (
-            admin &&
-            ready &&
-            confirm("Retirer ce produit ?")
-          ) {
-            state.products =
-              state.products.filter(
-                x => x.id !== p.id
-              );
+        if (!confirm("Retirer ce produit ?")) return;
 
-            changed();
-          }
-        }
-      );
+        state.products = state.products.filter(
+          p => p.id !== product.id
+        );
 
-      act.append(btn);
-      tr.append(act);
-      tbody.append(tr);
+        markChanged();
+      });
+
+      actionCell.appendChild(button);
+      row.appendChild(actionCell);
+      tbody.appendChild(row);
     }
   }
 
-  text(
-    "count",
-    admin ? state.products.length : 0
-  );
+  text("count", admin ? state.products.length : 0);
 
   text(
     "published",
     admin
-      ? allowed(state.products)
-          .filter(
-            p => p.statut === "Publié"
-          ).length
+      ? allowedProducts(state.products)
+          .filter(p => p.statut === "Publié").length
       : 0
   );
 
-  text(
-    "sales",
-    admin ? state.sales.length : 0
-  );
+  text("sales", admin ? state.sales.length : 0);
 
   const revenue = admin
     ? state.sales
-        .filter(
-          x => x.devise === "CHF"
-        )
-        .reduce(
-          (n, x) => n + x.montant,
-          0
-        )
+        .filter(s => s.devise === "CHF")
+        .reduce((sum, s) => sum + s.montant, 0)
     : 0;
 
-  text(
-    "revenue",
-    revenue.toFixed(2)
-  );
+  text("revenue", revenue.toFixed(2));
 
   document.querySelectorAll(
-    "#dashboard input," +
-    "#dashboard button," +
-    "#dashboard select"
-  ).forEach(
-    el => {
-      el.disabled = !admin || !ready;
-    }
-  );
+    "#dashboard input, #dashboard button, #dashboard select"
+  ).forEach(element => {
+    element.disabled = !admin || !ready;
+  });
 }
 
-// =====================================================
-// MODIFICATIONS
-// =====================================================
+// ============================================
+// SYNCHRONISATION
+// ============================================
 
-function changed() {
-  if (
-    !admin ||
-    !ready ||
-    !validState(state)
-  ) {
-    text(
-      "notice",
-      "Données invalides ou accès refusé."
-    );
+function markChanged() {
+  if (!admin || !ready) return;
 
+  if (!validState(state)) {
+    text("notice", "Données invalides.");
     return;
   }
 
@@ -468,29 +380,22 @@ function changed() {
 
   try {
     localStorage.setItem(
-      "mai_ultimate_v2",
+      STORAGE_KEY,
       JSON.stringify(state)
     );
   } catch (error) {
     console.warn(error);
   }
 
-  render();
+  renderDashboard();
 
-  clearTimeout(timer);
-  clearTimeout(retry);
+  clearTimeout(saveTimer);
+  clearTimeout(retryTimer);
 
-  timer = setTimeout(
-    sync,
-    700
-  );
+  saveTimer = setTimeout(syncFirestore, 700);
 }
 
-// =====================================================
-// SYNCHRONISATION FIRESTORE
-// =====================================================
-
-async function sync() {
+async function syncFirestore() {
   if (
     saving ||
     !admin ||
@@ -502,206 +407,147 @@ async function sync() {
   }
 
   saving = true;
-
-  const sid = session;
+  const currentSession = session;
 
   try {
     while (
       savedRevision < revision &&
-      sid === session
+      currentSession === session
     ) {
-      const r = revision;
+      const currentRevision = revision;
 
-      report(
-        "Synchronisation Firestore..."
-      );
+      report("Synchronisation Firestore...");
 
       await api.setDoc(
         adminRef,
-        copy(state)
+        clone(state)
       );
 
-      if (sid !== session) {
-        return;
-      }
+      if (currentSession !== session) return;
 
-      savedRevision = r;
+      savedRevision = currentRevision;
 
-      report(
-        "Données synchronisées."
-      );
+      report("Données synchronisées.");
     }
-  } catch (e) {
+  } catch (error) {
     report(
-      "Synchronisation : " + msg(e),
+      "Synchronisation : " + errorMessage(error),
       true
     );
 
-    if (sid === session) {
-      retry = setTimeout(
-        sync,
-        5000
-      );
+    if (currentSession === session) {
+      retryTimer = setTimeout(syncFirestore, 5000);
     }
   } finally {
     saving = false;
   }
 }
 
-// =====================================================
-// CATALOGUE PUBLIC
-// =====================================================
+// ============================================
+// CATALOGUE
+// ============================================
 
-function catalog(products) {
-  const box = $("storefront");
+function renderCatalog(products) {
+  const storefront = $("storefront");
+  if (!storefront) return;
 
-  if (!box) {
-    return;
-  }
+  storefront.replaceChildren();
 
-  box.replaceChildren();
-
-  const list = allowed(
-    Array.isArray(products)
-      ? products
-      : []
-  ).filter(
-    p =>
-      p &&
-      typeof p.nom === "string" &&
-      typeof p.categorie === "string" &&
-      Number.isFinite(p.prix)
+  const list = allowedProducts(
+    Array.isArray(products) ? products : []
+  ).filter(p =>
+    p &&
+    typeof p.nom === "string" &&
+    typeof p.categorie === "string" &&
+    Number.isFinite(p.prix)
   );
 
-  for (const p of list) {
-    const card =
-      document.createElement("article");
-
+  for (const product of list) {
+    const card = document.createElement("article");
     card.className = "card";
 
-    const title =
-      document.createElement("h3");
+    const title = document.createElement("h3");
+    title.textContent = product.nom;
 
-    title.textContent = p.nom;
+    const category = document.createElement("p");
+    category.textContent = product.categorie;
 
-    const category =
-      document.createElement("p");
-
-    category.textContent = p.categorie;
-
-    const price =
-      document.createElement("p");
-
+    const price = document.createElement("p");
     price.className = "price";
+    price.textContent = product.prix.toFixed(2) + " CHF";
 
-    price.textContent =
-      p.prix.toFixed(2) + " CHF";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.disabled = true;
+    button.textContent = "Achat bientôt disponible";
 
-    const btn =
-      document.createElement("button");
-
-    btn.type = "button";
-    btn.disabled = true;
-
-    btn.textContent =
-      "Achat bientôt disponible";
-
-    card.append(
-      title,
-      category,
-      price,
-      btn
-    );
-
-    box.append(card);
+    card.append(title, category, price, button);
+    storefront.appendChild(card);
   }
 
   text(
     "catalogStatus",
     list.length
-      ? list.length +
-          " produit(s) disponible(s)."
+      ? `${list.length} produit(s) disponible(s).`
       : "Aucun produit publié."
   );
 }
 
-// =====================================================
+// ============================================
 // TELECHARGEMENT
-// =====================================================
+// ============================================
 
-function download(name, content, type) {
-  const url = URL.createObjectURL(
-    new Blob(
-      [content],
-      { type }
-    )
-  );
+function downloadFile(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
 
-  const a =
-    document.createElement("a");
+  const link = document.createElement("a");
 
-  a.href = url;
-  a.download = name;
+  link.href = url;
+  link.download = filename;
 
-  document.body.append(a);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
 
-  a.click();
-  a.remove();
-
-  setTimeout(
-    () => URL.revokeObjectURL(url),
-    30000
-  );
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-// =====================================================
-// IMPORT CSV
-// =====================================================
+// ============================================
+// CSV
+// ============================================
 
-function csvParse(source) {
-  const raw = source.replace(
-    /^\uFEFF/,
-    ""
-  );
+function parseCSV(source) {
+  const clean = source.replace(/^\uFEFF/, "");
 
-  const sep = raw
-    .split(/\r?\n/)[0]
-    .includes(";")
-      ? ";"
-      : ",";
+  const separator = clean.split(/\r?\n/)[0]
+    .includes(";") ? ";" : ",";
 
   const rows = [];
-
   let row = [];
   let field = "";
   let quoted = false;
 
-  for (let i = 0; i < raw.length; i++) {
-    const c = raw[i];
+  for (let i = 0; i < clean.length; i++) {
+    const char = clean[i];
 
-    if (c === '"') {
-      if (
-        quoted &&
-        raw[i + 1] === '"'
-      ) {
+    if (char === '"') {
+      if (quoted && clean[i + 1] === '"') {
         field += '"';
         i++;
       } else {
         quoted = !quoted;
       }
-    } else if (
-      !quoted &&
-      c === sep
-    ) {
+    } else if (!quoted && char === separator) {
       row.push(field);
       field = "";
     } else if (
       !quoted &&
-      (c === "\n" || c === "\r")
+      (char === "\n" || char === "\r")
     ) {
       if (
-        c === "\r" &&
-        raw[i + 1] === "\n"
+        char === "\r" &&
+        clean[i + 1] === "\n"
       ) {
         i++;
       }
@@ -709,698 +555,461 @@ function csvParse(source) {
       row.push(field);
       field = "";
 
-      if (
-        row.some(
-          x => x.trim()
-        )
-      ) {
+      if (row.some(value => value.trim())) {
         rows.push(row);
       }
 
       row = [];
     } else {
-      field += c;
+      field += char;
     }
   }
 
   if (quoted) {
-    throw Error(
-      "Guillemets CSV non fermés"
-    );
+    throw new Error("Guillemets CSV non fermés.");
   }
 
   row.push(field);
 
-  if (
-    row.some(
-      x => x.trim()
-    )
-  ) {
+  if (row.some(value => value.trim())) {
     rows.push(row);
   }
 
   if (rows.length < 2) {
-    throw Error("CSV vide");
+    throw new Error("CSV vide.");
   }
 
   const headers = rows.shift().map(
-    x => x.trim().toLowerCase()
+    value => value.trim().toLowerCase()
   );
 
-  for (const k of [
+  for (const key of [
     "date",
     "produit",
     "montant",
     "devise",
     "commande"
   ]) {
-    if (!headers.includes(k)) {
-      throw Error(
-        "Colonne manquante : " + k
-      );
+    if (!headers.includes(key)) {
+      throw new Error("Colonne manquante : " + key);
     }
   }
 
   return rows.map(values => {
-    if (
-      values.length !== headers.length
-    ) {
-      throw Error(
-        "Colonnes CSV invalides"
-      );
+    if (values.length !== headers.length) {
+      throw new Error("Colonnes CSV invalides.");
     }
 
-    const x = {};
+    const sale = {};
 
-    headers.forEach(
-      (k, i) => {
-        x[k] = values[i].trim();
-      }
-    );
+    headers.forEach((key, index) => {
+      sale[key] = values[index].trim();
+    });
 
     return {
-      date: x.date,
-      produit: x.produit,
+      date: sale.date,
+      produit: sale.produit,
       montant: Number(
-        x.montant.replace(",", ".")
+        sale.montant.replace(",", ".")
       ),
-      devise: x.devise,
-      commande: x.commande
+      devise: sale.devise,
+      commande: sale.commande
     };
   });
 }
 
-// =====================================================
+// ============================================
 // LANGUES
-// =====================================================
+// ============================================
 
 const translations = {
   fr: [
     "Solutions digitales et agents IA pour le monde entier",
     "Développez votre activité avec l'intelligence artificielle"
   ],
-
   en: [
     "Digital solutions and AI agents worldwide",
     "Grow your business with artificial intelligence"
   ],
-
   de: [
     "Digitale Lösungen und KI-Agenten weltweit",
     "Entwickeln Sie Ihr Geschäft mit KI"
   ],
-
   es: [
     "Soluciones digitales y agentes de IA para todo el mundo",
     "Impulse su negocio con inteligencia artificial"
   ]
 };
 
-function language(lang) {
-  if (!translations[lang]) {
-    lang = "fr";
-  }
+function applyLanguage(language) {
+  const lang = translations[language] ? language : "fr";
 
   document.documentElement.lang = lang;
 
-  text(
-    "heroSubtitle",
-    translations[lang][0]
-  );
+  text("heroSubtitle", translations[lang][0]);
+  text("heroTitle", translations[lang][1]);
 
-  text(
-    "heroTitle",
-    translations[lang][1]
-  );
-
-  if ($("language")) {
-    $("language").value = lang;
-  }
+  if ($("language")) $("language").value = lang;
 }
 
-on(
-  "language",
-  "change",
-  e => language(e.target.value)
-);
+on("language", "change", event => {
+  applyLanguage(event.target.value);
+});
 
-on(
-  "clientLanguage",
-  "change",
-  e => language(e.target.value)
-);
+on("clientLanguage", "change", event => {
+  applyLanguage(event.target.value);
+});
 
-// =====================================================
+// ============================================
 // AJOUTER UN PRODUIT
-// =====================================================
+// ============================================
 
-on(
-  "addProduct",
-  "submit",
-  e => {
-    e.preventDefault();
+on("addProduct", "submit", event => {
+  event.preventDefault();
 
-    if (!admin || !ready) {
-      return;
-    }
+  if (!admin || !ready) return;
 
-    const nom =
-      $("productName")?.value.trim();
+  const nom = $("productName")?.value.trim();
+  const categorie = $("productCategory")?.value.trim();
+  const prix = Number($("productPrice")?.value);
 
-    const categorie =
-      $("productCategory")?.value.trim();
+  if (
+    state.products.length >= 500 ||
+    !nom ||
+    nom.length > 100 ||
+    !categorie ||
+    categorie.length > 40 ||
+    categorie.toLowerCase() === "transport" ||
+    !Number.isFinite(prix) ||
+    prix < 0 ||
+    prix > 100000
+  ) {
+    text("notice", "Produit invalide ou limite atteinte.");
+    return;
+  }
 
-    const prix = Number(
-      $("productPrice")?.value
+  state.products.push({
+    id: Math.max(
+      Date.now(),
+      ...state.products.map(p => p.id + 1),
+      1
+    ),
+    nom,
+    categorie,
+    prix,
+    statut: "Idée"
+  });
+
+  markChanged();
+  event.target.reset();
+
+  text("notice", "Produit ajouté.");
+});
+
+// ============================================
+// PUBLICATION MANUELLE
+// ============================================
+
+on("publishCatalog", "click", async () => {
+  if (!admin || !ready || !db) return;
+
+  await syncFirestore();
+
+  if (savedRevision !== revision) {
+    text(
+      "publishStatus",
+      "Synchronisation incomplète."
     );
+    return;
+  }
 
-    if (
-      state.products.length >= 500 ||
-      !nom ||
-      nom.length > 100 ||
-      !categorie ||
-      categorie.length > 40 ||
-      categorie.toLowerCase() ===
-        "transport" ||
-      !Number.isFinite(prix) ||
-      prix < 0 ||
-      prix > 100000
-    ) {
-      text(
-        "notice",
-        "Produit invalide ou limite atteinte."
-      );
-
-      return;
-    }
-
-    state.products.push({
-      id: Math.max(
-        Date.now(),
-        ...state.products.map(
-          p => p.id + 1
-        ),
-        1
-      ),
+  const products = allowedProducts(state.products)
+    .filter(p => p.statut === "Publié")
+    .map(({ nom, categorie, prix }) => ({
       nom,
       categorie,
-      prix,
-      statut: "Idée"
-    });
+      prix
+    }));
 
-    changed();
+  if (
+    !confirm(
+      `Publier ${products.length} produit(s) ?`
+    )
+  ) {
+    return;
+  }
 
-    e.target.reset();
+  try {
+    await api.setDoc(
+      api.doc(db, "publicCatalog", "products"),
+      { products }
+    );
+
+    text("publishStatus", "Catalogue publié.");
+  } catch (error) {
+    text(
+      "publishStatus",
+      "Erreur : " + errorMessage(error)
+    );
+  }
+});
+
+// ============================================
+// SAUVEGARDE JSON
+// ============================================
+
+on("backup", "click", () => {
+  if (!admin || !ready) return;
+
+  downloadFile(
+    "sauvegarde_ultimate.json",
+    JSON.stringify(state, null, 2),
+    "application/json"
+  );
+});
+
+// ============================================
+// RESTAURATION JSON
+// ============================================
+
+on("restore", "change", async event => {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+
+  if (!admin || !ready || !file) return;
+
+  try {
+    if (file.size > 900000) {
+      throw new Error("Fichier trop volumineux.");
+    }
+
+    const restored = JSON.parse(await file.text());
+
+    if (!validState(restored)) {
+      throw new Error("Sauvegarde invalide.");
+    }
+
+    if (!confirm("Remplacer les données actuelles ?")) {
+      return;
+    }
+
+    state = restored;
+    markChanged();
 
     text(
       "notice",
-      "Produit ajouté."
+      "Restauration en cours de synchronisation."
     );
+  } catch (error) {
+    text("notice", errorMessage(error));
   }
-);
+});
 
-// =====================================================
-// PUBLICATION MANUELLE
-// =====================================================
+// ============================================
+// IMPORTATION CSV
+// ============================================
 
-on(
-  "publishCatalog",
-  "click",
-  async () => {
-    if (
-      !admin ||
-      !ready ||
-      !db
-    ) {
-      return;
+on("csvFile", "change", async event => {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+
+  if (!admin || !ready || !file) return;
+
+  try {
+    if (file.size > 900000) {
+      throw new Error("CSV trop volumineux.");
     }
 
-    await sync();
+    const imported = parseCSV(await file.text());
+    const next = clone(state);
 
-    if (
-      savedRevision !== revision
-    ) {
-      text(
-        "publishStatus",
-        "Synchronisation incomplète."
-      );
-
-      return;
-    }
-
-    const products = allowed(
-      state.products
-    )
-      .filter(
-        p => p.statut === "Publié"
-      )
-      .map(
-        ({ nom, categorie, prix }) => ({
-          nom,
-          categorie,
-          prix
-        })
-      );
-
-    if (
-      !confirm(
-        `Publier ${products.length} produit(s) ?`
-      )
-    ) {
-      return;
-    }
-
-    try {
-      await api.setDoc(
-        api.doc(
-          db,
-          "publicCatalog",
-          "products"
-        ),
-        { products }
-      );
-
-      text(
-        "publishStatus",
-        "Catalogue publié."
-      );
-    } catch (e) {
-      text(
-        "publishStatus",
-        "Erreur : " + msg(e)
-      );
-    }
-  }
-);
-
-// =====================================================
-// SAUVEGARDE JSON
-// =====================================================
-
-on(
-  "backup",
-  "click",
-  () => {
-    if (admin && ready) {
-      download(
-        "sauvegarde_ultimate.json",
-        JSON.stringify(
-          state,
-          null,
-          2
-        ),
-        "application/json"
-      );
-    }
-  }
-);
-
-// =====================================================
-// RESTAURATION JSON
-// =====================================================
-
-on(
-  "restore",
-  "change",
-  async e => {
-    const file =
-      e.target.files?.[0];
-
-    e.target.value = "";
-
-    if (
-      !admin ||
-      !ready ||
-      !file
-    ) {
-      return;
-    }
-
-    try {
-      if (file.size > 900000) {
-        throw Error(
-          "Fichier trop volumineux"
-        );
-      }
-
-      const s = JSON.parse(
-        await file.text()
-      );
-
-      if (!validState(s)) {
-        throw Error(
-          "Sauvegarde invalide"
-        );
-      }
-
-      if (
-        !confirm(
-          "Remplacer les données actuelles ?"
-        )
-      ) {
-        return;
-      }
-
-      state = s;
-
-      changed();
-
-      text(
-        "notice",
-        "Restauration en cours de synchronisation."
-      );
-    } catch (err) {
-      text(
-        "notice",
-        msg(err)
-      );
-    }
-  }
-);
-
-// =====================================================
-// IMPORT CSV
-// =====================================================
-
-on(
-  "csvFile",
-  "change",
-  async e => {
-    const file =
-      e.target.files?.[0];
-
-    e.target.value = "";
-
-    if (
-      !admin ||
-      !ready ||
-      !file
-    ) {
-      return;
-    }
-
-    try {
-      if (file.size > 900000) {
-        throw Error(
-          "CSV trop volumineux"
-        );
-      }
-
-      const rows = csvParse(
-        await file.text()
-      );
-
-      const next = copy(state);
-
-      const ids = new Set(
-        next.sales.map(
-          x => x.commande
-        )
-      );
-
-      let count = 0;
-
-      for (const row of rows) {
-        if (
-          !ids.has(row.commande)
-        ) {
-          next.sales.push(row);
-
-          ids.add(
-            row.commande
-          );
-
-          count++;
-        }
-      }
-
-      if (!validState(next)) {
-        throw Error(
-          "Ventes invalides"
-        );
-      }
-
-      state = next;
-
-      if (count) {
-        changed();
-      }
-
-      text(
-        "notice",
-        count +
-          " vente(s) importée(s)."
-      );
-    } catch (err) {
-      text(
-        "notice",
-        msg(err)
-      );
-    }
-  }
-);
-
-// =====================================================
-// EXPORT CSV
-// =====================================================
-
-on(
-  "exportCSV",
-  "click",
-  () => {
-    if (!admin || !ready) {
-      return;
-    }
-
-    const q = x =>
-      '"' +
-      String(x).replace(
-        /"/g,
-        '""'
-      ) +
-      '"';
-
-    const rows = [
-      [
-        "date",
-        "produit",
-        "montant",
-        "devise",
-        "commande"
-      ],
-      ...state.sales.map(
-        s => [
-          s.date,
-          s.produit,
-          s.montant,
-          s.devise,
-          s.commande
-        ]
-      )
-    ];
-
-    download(
-      "ventes_ultimate.csv",
-      "\uFEFF" +
-        rows.map(
-          r =>
-            r.map(q).join(";")
-        ).join("\r\n"),
-      "text/csv;charset=utf-8"
+    const existing = new Set(
+      next.sales.map(s => s.commande)
     );
-  }
-);
 
-// =====================================================
+    let count = 0;
+
+    for (const sale of imported) {
+      if (!existing.has(sale.commande)) {
+        next.sales.push(sale);
+        existing.add(sale.commande);
+        count++;
+      }
+    }
+
+    if (!validState(next)) {
+      throw new Error("Ventes invalides.");
+    }
+
+    state = next;
+
+    if (count) markChanged();
+
+    text("notice", `${count} vente(s) importée(s).`);
+  } catch (error) {
+    text("notice", errorMessage(error));
+  }
+});
+
+// ============================================
+// EXPORTATION CSV
+// ============================================
+
+on("exportCSV", "click", () => {
+  if (!admin || !ready) return;
+
+  const quote = value =>
+    '"' + String(value).replace(/"/g, '""') + '"';
+
+  const rows = [
+    ["date", "produit", "montant", "devise", "commande"],
+    ...state.sales.map(s => [
+      s.date,
+      s.produit,
+      s.montant,
+      s.devise,
+      s.commande
+    ])
+  ];
+
+  const csv = "\uFEFF" + rows
+    .map(row => row.map(quote).join(";"))
+    .join("\r\n");
+
+  downloadFile(
+    "ventes_ultimate.csv",
+    csv,
+    "text/csv;charset=utf-8"
+  );
+});
+
+// ============================================
 // PROFIL CLIENT
-// =====================================================
+// ============================================
 
-on(
-  "clientProfileForm",
-  "submit",
-  async e => {
-    e.preventDefault();
+on("clientProfileForm", "submit", async event => {
+  event.preventDefault();
 
-    if (
-      !user ||
-      !clientRef
-    ) {
-      return;
-    }
+  if (!user || !clientRef) return;
 
-    const sid = session;
+  const currentSession = session;
 
-    const p = {
-      displayName:
-        $("clientName")?.value.trim(),
-      language:
-        $("clientLanguage")?.value
-    };
+  const profile = {
+    displayName: $("clientName")?.value.trim(),
+    language: $("clientLanguage")?.value
+  };
 
-    if (
-      !p.displayName ||
-      p.displayName.length > 80 ||
-      !translations[p.language]
-    ) {
-      text(
-        "clientStatus",
-        "Profil invalide."
-      );
-
-      return;
-    }
-
-    try {
-      text(
-        "clientStatus",
-        "Enregistrement..."
-      );
-
-      await api.setDoc(
-        clientRef,
-        p
-      );
-
-      if (sid === session) {
-        text(
-          "clientStatus",
-          "Profil synchronisé."
-        );
-      }
-    } catch (err) {
-      text(
-        "clientStatus",
-        msg(err)
-      );
-    }
+  if (
+    !profile.displayName ||
+    profile.displayName.length > 80 ||
+    !translations[profile.language]
+  ) {
+    text("clientStatus", "Profil invalide.");
+    return;
   }
-);
 
-// =====================================================
-// AUTHENTIFICATION
-// =====================================================
+  try {
+    text("clientStatus", "Enregistrement...");
 
-async function login(
-  e,
-  register = false
-) {
-  e.preventDefault();
+    await api.setDoc(clientRef, profile);
+
+    if (currentSession === session) {
+      text("clientStatus", "Profil synchronisé.");
+    }
+  } catch (error) {
+    text("clientStatus", errorMessage(error));
+  }
+});
+
+// ============================================
+// CONNEXION ET INSCRIPTION
+// ============================================
+
+async function login(event, register = false) {
+  event.preventDefault();
 
   if (!auth) {
-    text(
-      "authStatus",
-      "Firebase non prêt."
-    );
-
+    text("authStatus", "Firebase non prêt.");
     return;
   }
 
   const email = $(
-    register
-      ? "registerEmail"
-      : "loginEmail"
+    register ? "registerEmail" : "loginEmail"
   )?.value.trim();
 
   const password = $(
-    register
-      ? "registerPassword"
-      : "loginPassword"
+    register ? "registerPassword" : "loginPassword"
   )?.value;
 
   if (!email || !password) {
+    text("authStatus", "Identifiants requis.");
     return;
   }
 
   try {
-    text(
-      "authStatus",
-      "Connexion en cours..."
-    );
+    text("authStatus", "Authentification en cours...");
 
     if (register) {
-      await api
-        .createUserWithEmailAndPassword(
-          auth,
-          email,
-          password
-        );
+      await api.createUserWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
     } else {
-      await api
-        .signInWithEmailAndPassword(
-          auth,
-          email,
-          password
-        );
+      await api.signInWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
     }
 
+    text("authStatus", "Authentification réussie.");
+  } catch (error) {
     text(
       "authStatus",
-      "Authentification réussie."
-    );
-  } catch (err) {
-    text(
-      "authStatus",
-      "Erreur : " + msg(err)
+      "Erreur : " + errorMessage(error)
     );
   }
 }
 
-on(
-  "loginForm",
-  "submit",
-  e => login(e)
-);
+on("loginForm", "submit", event => {
+  login(event);
+});
 
-on(
-  "registerForm",
-  "submit",
-  e => login(e, true)
-);
+on("registerForm", "submit", event => {
+  login(event, true);
+});
 
-// =====================================================
+// ============================================
 // DECONNEXION
-// =====================================================
+// ============================================
 
 async function logout() {
-  if (!auth) {
-    return;
-  }
+  if (!auth) return;
 
   try {
     await api.signOut(auth);
-  } catch (e) {
-    text(
-      "authStatus",
-      msg(e)
-    );
+  } catch (error) {
+    text("authStatus", errorMessage(error));
   }
 }
 
-on(
-  "logoutButton",
-  "click",
-  logout
-);
+on("logoutButton", "click", logout);
+on("logout", "click", logout);
 
-on(
-  "logout",
-  "click",
-  logout
-);
-
-// =====================================================
+// ============================================
 // NETTOYAGE SESSION
-// =====================================================
+// ============================================
 
-function cleanup() {
-  clearTimeout(timer);
-  clearTimeout(retry);
+function cleanupSession() {
+  clearTimeout(saveTimer);
+  clearTimeout(retryTimer);
 
-  for (const fn of unsubs) {
-    fn();
+  for (const unsubscribe of subscriptions) {
+    unsubscribe();
   }
 
-  unsubs = [];
+  subscriptions = [];
 
   user = null;
   admin = false;
@@ -1412,26 +1021,19 @@ function cleanup() {
   revision = 0;
   savedRevision = 0;
 
-  state = initial();
+  state = initialState();
 
-  access(
-    "admin",
-    false
-  );
+  setAccess("admin", false);
+  setAccess("client", false);
 
-  access(
-    "client",
-    false
-  );
-
-  render();
+  renderDashboard();
 }
 
-// =====================================================
+// ============================================
 // ECOUTE ADMINISTRATEUR
-// =====================================================
+// ============================================
 
-function watchAdmin(sid) {
+function watchAdmin(currentSession) {
   adminRef = api.doc(
     db,
     "users",
@@ -1442,84 +1044,68 @@ function watchAdmin(sid) {
 
   let first = true;
 
-  unsubs.push(
-    api.onSnapshot(
-      adminRef,
+  const unsubscribe = api.onSnapshot(
+    adminRef,
 
-      snap => {
-        if (sid !== session) {
-          return;
-        }
+    snapshot => {
+      if (currentSession !== session) return;
 
-        if (
-          !first &&
-          (
-            saving ||
-            revision !== savedRevision
-          )
-        ) {
-          return;
-        }
-
-        first = false;
-
-        if (snap.exists()) {
-          if (
-            !validState(snap.data())
-          ) {
-            ready = false;
-
-            report(
-              "Données distantes invalides.",
-              true
-            );
-
-            render();
-            return;
-          }
-
-          state = copy(
-            snap.data()
-          );
-        } else {
-          state = initial();
-        }
-
-        revision = 0;
-        savedRevision = 0;
-
-        ready = true;
-
-        access(
-          "admin",
-          true
-        );
-
-        render();
-
-        report(
-          snap.exists()
-            ? "Tableau de bord chargé."
-            : "Tableau de bord prêt (non enregistré)."
-        );
-      },
-
-      e => {
-        report(
-          "Lecture administrateur : " +
-            msg(e),
-          true
-        );
+      if (
+        !first &&
+        (saving || revision !== savedRevision)
+      ) {
+        return;
       }
-    )
+
+      first = false;
+
+      if (snapshot.exists()) {
+        if (!validState(snapshot.data())) {
+          ready = false;
+          report("Données distantes invalides.", true);
+          renderDashboard();
+          return;
+        }
+
+        state = clone(snapshot.data());
+      } else {
+        state = initialState();
+      }
+
+      revision = 0;
+      savedRevision = 0;
+      ready = true;
+
+      setAccess("admin", true);
+      renderDashboard();
+
+      report(
+        snapshot.exists()
+          ? "Tableau de bord chargé."
+          : "Tableau de bord prêt, non enregistré."
+      );
+    },
+
+    error => {
+      ready = false;
+      renderDashboard();
+
+      report(
+        "Lecture administrateur : " +
+        errorMessage(error),
+        true
+      );
+    }
   );
+
+  subscriptions.push(unsubscribe);
 }
 
-// =====================================================
+// ============================================
 // ECOUTE PROFIL CLIENT
-// =====================================================
+// ============================================
 
-function watchClient(sid) {
+function watchClient(currentSession) {
   clientRef = api.doc(
     db,
     "clients",
@@ -1528,177 +1114,138 @@ function watchClient(sid) {
     "info"
   );
 
-  unsubs.push(
-    api.onSnapshot(
-      clientRef,
+  const unsubscribe = api.onSnapshot(
+    clientRef,
 
-      snap => {
-        if (sid !== session) {
-          return;
+    snapshot => {
+      if (currentSession !== session) return;
+
+      const profile = snapshot.data();
+
+      if (
+        profile &&
+        typeof profile.displayName === "string" &&
+        translations[profile.language]
+      ) {
+        if ($("clientName")) {
+          $("clientName").value = profile.displayName;
         }
 
-        const p = snap.data();
-
-        if (
-          p &&
-          typeof p.displayName === "string" &&
-          translations[p.language]
-        ) {
-          if ($("clientName")) {
-            $("clientName").value =
-              p.displayName;
-          }
-
-          if ($("clientLanguage")) {
-            $("clientLanguage").value =
-              p.language;
-          }
-
-          language(
-            p.language
-          );
+        if ($("clientLanguage")) {
+          $("clientLanguage").value = profile.language;
         }
 
-        text(
-          "clientStatus",
-          p
-            ? "Profil chargé."
-            : "Profil à compléter."
-        );
-      },
-
-      e => {
-        text(
-          "clientStatus",
-          "Erreur : " + msg(e)
-        );
+        applyLanguage(profile.language);
       }
-    )
+
+      text(
+        "clientStatus",
+        profile ? "Profil chargé." : "Profil à compléter."
+      );
+    },
+
+    error => {
+      text(
+        "clientStatus",
+        "Erreur : " + errorMessage(error)
+      );
+    }
   );
+
+  subscriptions.push(unsubscribe);
 }
 
-// =====================================================
+// ============================================
 // DEMARRAGE FIREBASE
-// =====================================================
+// ============================================
 
-async function start() {
-  language("fr");
+async function startFirebase() {
+  applyLanguage("fr");
 
-  access(
-    "admin",
-    false
-  );
+  setAccess("admin", false);
+  setAccess("client", false);
 
-  access(
-    "client",
-    false
-  );
+  renderDashboard();
 
-  render();
-
-  text(
-    "authStatus",
-    "Démarrage Firebase..."
-  );
+  text("authStatus", "Démarrage Firebase...");
 
   try {
-    // FIREBASE APP
+    // ETAPE 1 : FIREBASE APP
 
-    report(
-      "Chargement Firebase App..."
-    );
+    report("Chargement Firebase App...");
 
     const appModule = await import(
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js"
     );
 
-    // FIREBASE AUTHENTICATION
+    // ETAPE 2 : AUTHENTICATION
 
-    report(
-      "Chargement Firebase Authentication..."
-    );
+    report("Chargement Firebase Authentication...");
 
     const authModule = await import(
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js"
     );
 
-    // FIREBASE FIRESTORE
+    // ETAPE 3 : FIRESTORE
 
-    report(
-      "Chargement Firebase Firestore..."
-    );
+    report("Chargement Firebase Firestore...");
 
-    const storeModule = await import(
+    const firestoreModule = await import(
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js"
     );
 
-    // REGROUPER LES MODULES
+    // ETAPE 4 : REGROUPER LES MODULES
 
     api = {
       ...appModule,
       ...authModule,
-      ...storeModule
+      ...firestoreModule
     };
 
-    // INITIALISATION
+    // ETAPE 5 : INITIALISATION
 
-    const app =
-      api.initializeApp(
-        firebaseConfig
-      );
+    const app = api.initializeApp(firebaseConfig);
 
-    auth =
-      api.getAuth(app);
+    auth = api.getAuth(app);
+    db = api.getFirestore(app);
 
-    db =
-      api.getFirestore(app);
+    report("Firebase initialisé.");
 
-    report(
-      "Firebase initialisé."
-    );
-
-    // CATALOGUE PUBLIC
+    // ETAPE 6 : CATALOGUE PUBLIC
 
     api.onSnapshot(
-      api.doc(
-        db,
-        "publicCatalog",
-        "products"
-      ),
+      api.doc(db, "publicCatalog", "products"),
 
-      snap => {
-        catalog(
-          snap.data()?.products || []
+      snapshot => {
+        renderCatalog(
+          snapshot.data()?.products || []
         );
       },
 
-      e => {
+      error => {
         text(
           "catalogStatus",
-          "Erreur : " + msg(e)
+          "Erreur : " + errorMessage(error)
         );
       }
     );
 
-    // AUTHENTIFICATION
+    // ETAPE 7 : AUTHENTIFICATION
 
     api.onAuthStateChanged(
       auth,
 
-      u => {
+      currentUser => {
         session++;
 
-        cleanup();
+        cleanupSession();
 
-        user = u;
+        user = currentUser;
 
-        const sid = session;
+        const currentSession = session;
 
-        if (!u) {
-          text(
-            "authStatus",
-            "Non connecté."
-          );
+        if (!user) {
+          text("authStatus", "Non connecté.");
 
           text(
             "roleStatus",
@@ -1712,13 +1259,9 @@ async function start() {
           return;
         }
 
-        admin =
-          u.uid === ADMIN_UID;
+        admin = user.uid === ADMIN_UID;
 
-        access(
-          "client",
-          true
-        );
+        setAccess("client", true);
 
         text(
           "authStatus",
@@ -1734,37 +1277,35 @@ async function start() {
             : "Client authentifié."
         );
 
-        report(
-          "Utilisateur authentifié."
-        );
+        report("Utilisateur authentifié.");
 
-        watchClient(sid);
+        watchClient(currentSession);
 
         if (admin) {
-          watchAdmin(sid);
+          watchAdmin(currentSession);
         }
       },
 
-      e => {
+      error => {
         report(
           "Authentification : " +
-            msg(e),
+          errorMessage(error),
           true
         );
       }
     );
 
-  } catch (e) {
+  } catch (error) {
     report(
       "Démarrage Firebase : " +
-        msg(e),
+      errorMessage(error),
       true
     );
   }
 }
 
-// =====================================================
-// LANCEMENT
-// =====================================================
+// ============================================
+// LANCEMENT DE L'APPLICATION
+// ============================================
 
-start();
+startFirebase();
