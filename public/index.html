@@ -15,9 +15,9 @@
 
 <style>
 
-/* =========================================
+/* =====================================
    CONFIGURATION GENERALE
-========================================= */
+===================================== */
 
 :root {
   font-family: Arial, sans-serif;
@@ -54,9 +54,9 @@ h2 {
   line-height: 1.3;
 }
 
-/* =========================================
+/* =====================================
    NAVIGATION
-========================================= */
+===================================== */
 
 nav {
   display: flex;
@@ -80,9 +80,9 @@ nav a:hover {
   background: #ffffff40;
 }
 
-/* =========================================
+/* =====================================
    SECTIONS
-========================================= */
+===================================== */
 
 main {
   max-width: 1100px;
@@ -112,9 +112,9 @@ main:not(:has(> section:target)) > #home {
   display: none !important;
 }
 
-/* =========================================
+/* =====================================
    ACCUEIL
-========================================= */
+===================================== */
 
 .hero {
   background: linear-gradient(
@@ -138,9 +138,9 @@ main:not(:has(> section:target)) > #home {
   line-height: 1.6;
 }
 
-/* =========================================
+/* =====================================
    CARTES
-========================================= */
+===================================== */
 
 .grid {
   display: grid;
@@ -159,7 +159,6 @@ main:not(:has(> section:target)) > #home {
   background: white;
   padding: 20px;
   border-radius: 14px;
-
   box-shadow: 0 3px 12px #00000012;
 }
 
@@ -181,9 +180,9 @@ main:not(:has(> section:target)) > #home {
   font-weight: bold;
 }
 
-/* =========================================
+/* =====================================
    BOUTONS
-========================================= */
+===================================== */
 
 button,
 .btn {
@@ -216,9 +215,9 @@ button:disabled {
   background: #842238;
 }
 
-/* =========================================
+/* =====================================
    FORMULAIRES
-========================================= */
+===================================== */
 
 input,
 select {
@@ -248,9 +247,9 @@ label {
   min-width: 140px;
 }
 
-/* =========================================
+/* =====================================
    TABLEAUX
-========================================= */
+===================================== */
 
 .scroll {
   overflow-x: auto;
@@ -273,9 +272,9 @@ th {
   background: #eaf5f5;
 }
 
-/* =========================================
+/* =====================================
    MESSAGES
-========================================= */
+===================================== */
 
 .status {
   background: #e7f6fa;
@@ -298,9 +297,9 @@ th {
   overflow-wrap: anywhere;
 }
 
-/* =========================================
+/* =====================================
    PIED DE PAGE
-========================================= */
+===================================== */
 
 footer {
   text-align: center;
@@ -309,9 +308,9 @@ footer {
   line-height: 1.7;
 }
 
-/* =========================================
+/* =====================================
    VERSION MOBILE
-========================================= */
+===================================== */
 
 @media(max-width:480px) {
 
@@ -349,9 +348,9 @@ footer {
 
 <body>
 
-<!-- =========================================
+<!-- =====================================
      EN-TETE
-========================================= -->
+===================================== -->
 
 <header>
 
@@ -372,25 +371,12 @@ footer {
     style="max-width:180px"
   >
 
-    <option value="fr">
-      Français
-    </option>
-
-    <option value="en">
-      English
-    </option>
-
-    <option value="de">
-      Deutsch
-    </option>
-
-    <option value="es">
-      Español
-    </option>
+    <option value="fr">Français</option>
+    <option value="en">English</option>
+    <option value="de">Deutsch</option>
+    <option value="es">Español</option>
 
   </select>
-
-  <!-- NAVIGATION -->
 
   <nav>
 
@@ -432,9 +418,9 @@ footer {
 
 <main>
 
-<!-- =========================================
+<!-- =====================================
      ACCUEIL
-========================================= -->
+===================================== -->
 
 <section id="home">
 
@@ -462,9 +448,7 @@ footer {
 
     <div class="card">
 
-      <h3>
-        🌍 International
-      </h3>
+      <h3>🌍 International</h3>
 
       <p>
         Solutions numériques accessibles
@@ -475,9 +459,7 @@ footer {
 
     <div class="card">
 
-      <h3>
-        💼 Gestion digitale
-      </h3>
+      <h3>💼 Gestion digitale</h3>
 
       <p>
         Outils pour améliorer votre organisation,
@@ -488,9 +470,7 @@ footer {
 
     <div class="card">
 
-      <h3>
-        🤖 Intelligence artificielle
-      </h3>
+      <h3>🤖 Intelligence artificielle</h3>
 
       <p>
         Agents IA et automatisations
@@ -503,9 +483,9 @@ footer {
 
 </section>
 
-<!-- =========================================
-     CATALOGUE PUBLIC
-========================================= -->
+<!-- =====================================
+     CATALOGUE
+===================================== -->
 
 <section id="catalog">
 
@@ -518,6 +498,7 @@ footer {
     <p
       id="catalogStatus"
       class="status"
+      aria-live="polite"
     >
       Chargement du catalogue...
     </p>
@@ -531,9 +512,9 @@ footer {
 
 </section>
 
-<!-- =========================================
+<!-- =====================================
      AGENTS IA
-========================================= -->
+===================================== -->
 
 <section id="agents">
 
@@ -584,9 +565,9 @@ footer {
 
 </section>
 
-<!-- =========================================
+<!-- =====================================
      ADMINISTRATION
-========================================= -->
+===================================== -->
 
 <section
   id="dashboard"
@@ -698,27 +679,11 @@ footer {
         <thead>
 
           <tr>
-
-            <th>
-              Produit
-            </th>
-
-            <th>
-              Catégorie
-            </th>
-
-            <th>
-              Prix
-            </th>
-
-            <th>
-              Statut
-            </th>
-
-            <th>
-              Action
-            </th>
-
+            <th>Produit</th>
+            <th>Catégorie</th>
+            <th>Prix</th>
+            <th>Statut</th>
+            <th>Action</th>
           </tr>
 
         </thead>
@@ -866,9 +831,9 @@ footer {
 
 </section>
 
-<!-- =========================================
+<!-- =====================================
      ESPACE CLIENT
-========================================= -->
+===================================== -->
 
 <section
   id="client"
@@ -908,21 +873,10 @@ footer {
 
       <select id="clientLanguage">
 
-        <option value="fr">
-          Français
-        </option>
-
-        <option value="en">
-          English
-        </option>
-
-        <option value="de">
-          Deutsch
-        </option>
-
-        <option value="es">
-          Español
-        </option>
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+        <option value="de">Deutsch</option>
+        <option value="es">Español</option>
 
       </select>
 
@@ -938,9 +892,7 @@ footer {
 
     <div class="card">
 
-      <h3>
-        📦 Mes produits
-      </h3>
+      <h3>📦 Mes produits</h3>
 
       <p>
         Achats non activés.
@@ -950,9 +902,7 @@ footer {
 
     <div class="card">
 
-      <h3>
-        🤖 Mes agents IA
-      </h3>
+      <h3>🤖 Mes agents IA</h3>
 
       <p>
         Services en préparation.
@@ -962,9 +912,7 @@ footer {
 
     <div class="card">
 
-      <h3>
-        💳 Mes abonnements
-      </h3>
+      <h3>💳 Mes abonnements</h3>
 
       <p>
         Abonnements non activés.
@@ -976,9 +924,9 @@ footer {
 
 </section>
 
-<!-- =========================================
-     COMPTE UTILISATEUR
-========================================= -->
+<!-- =====================================
+     MON COMPTE
+===================================== -->
 
 <section id="account">
 
@@ -1125,9 +1073,9 @@ footer {
 
 </main>
 
-<!-- =========================================
+<!-- =====================================
      PIED DE PAGE
-========================================= -->
+===================================== -->
 
 <footer>
 
@@ -1145,15 +1093,14 @@ footer {
 
 </footer>
 
-<!-- =========================================
-     JAVASCRIPT FIREBASE
-========================================= -->
+<!-- =====================================
+     CHARGEMENT JAVASCRIPT FIREBASE
+===================================== -->
 
 <script
   type="module"
-  src="./app.js"
+  src="./app.js?v=8"
 ></script>
 
 </body>
-
 </html>
