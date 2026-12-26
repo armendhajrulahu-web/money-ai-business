@@ -1,13 +1,24 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1"
+>
+
 <meta name="theme-color" content="#10233e">
 
 <title>MONEY AI BUSINESS ULTIMATE</title>
 
 <style>
+
+/* =========================================
+   CONFIGURATION GENERALE
+========================================= */
+
 :root {
   font-family: Arial, sans-serif;
   color: #14273b;
@@ -20,10 +31,16 @@
 
 body {
   margin: 0;
+  min-height: 100vh;
 }
 
 header {
-  background: linear-gradient(125deg, #10233e, #087e8b);
+  background: linear-gradient(
+    125deg,
+    #10233e,
+    #087e8b
+  );
+
   color: white;
   padding: 25px 15px;
   text-align: center;
@@ -32,6 +49,14 @@ header {
 h1 {
   font-size: clamp(24px, 5vw, 36px);
 }
+
+h2 {
+  line-height: 1.3;
+}
+
+/* =========================================
+   NAVIGATION
+========================================= */
 
 nav {
   display: flex;
@@ -51,10 +76,19 @@ nav a {
   font-weight: bold;
 }
 
+nav a:hover {
+  background: #ffffff40;
+}
+
+/* =========================================
+   SECTIONS
+========================================= */
+
 main {
   max-width: 1100px;
   margin: auto;
   padding: 15px;
+  min-height: 65vh;
 }
 
 main > section {
@@ -78,8 +112,17 @@ main:not(:has(> section:target)) > #home {
   display: none !important;
 }
 
+/* =========================================
+   ACCUEIL
+========================================= */
+
 .hero {
-  background: linear-gradient(120deg, #103251, #087e8b);
+  background: linear-gradient(
+    120deg,
+    #103251,
+    #087e8b
+  );
+
   color: white;
   padding: 40px 20px;
   text-align: center;
@@ -90,9 +133,23 @@ main:not(:has(> section:target)) > #home {
   font-size: clamp(25px, 5vw, 40px);
 }
 
+.hero p {
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+/* =========================================
+   CARTES
+========================================= */
+
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(220px, 1fr)
+  );
+
   gap: 15px;
   margin: 20px 0;
 }
@@ -102,6 +159,7 @@ main:not(:has(> section:target)) > #home {
   background: white;
   padding: 20px;
   border-radius: 14px;
+
   box-shadow: 0 3px 12px #00000012;
 }
 
@@ -114,6 +172,7 @@ main:not(:has(> section:target)) > #home {
   font-size: 30px;
   color: #087e8b;
   font-weight: bold;
+  margin-top: 10px;
 }
 
 .price {
@@ -121,6 +180,10 @@ main:not(:has(> section:target)) > #home {
   font-size: 24px;
   font-weight: bold;
 }
+
+/* =========================================
+   BOUTONS
+========================================= */
 
 button,
 .btn {
@@ -135,6 +198,11 @@ button,
   text-decoration: none;
 }
 
+button:hover,
+.btn:hover {
+  background: #066a75;
+}
+
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -144,6 +212,14 @@ button:disabled {
   background: #a42c42;
 }
 
+.danger:hover {
+  background: #842238;
+}
+
+/* =========================================
+   FORMULAIRES
+========================================= */
+
 input,
 select {
   width: 100%;
@@ -151,6 +227,7 @@ select {
   margin: 7px 0;
   border: 1px solid #9cb2c5;
   border-radius: 8px;
+  font-size: 16px;
 }
 
 label {
@@ -165,6 +242,15 @@ label {
   gap: 10px;
   margin: 15px 0;
 }
+
+.actions button {
+  flex: 1;
+  min-width: 140px;
+}
+
+/* =========================================
+   TABLEAUX
+========================================= */
 
 .scroll {
   overflow-x: auto;
@@ -187,6 +273,10 @@ th {
   background: #eaf5f5;
 }
 
+/* =========================================
+   MESSAGES
+========================================= */
+
 .status {
   background: #e7f6fa;
   color: #075469;
@@ -208,13 +298,23 @@ th {
   overflow-wrap: anywhere;
 }
 
+/* =========================================
+   PIED DE PAGE
+========================================= */
+
 footer {
   text-align: center;
   padding: 25px;
   color: #526779;
+  line-height: 1.7;
 }
 
+/* =========================================
+   VERSION MOBILE
+========================================= */
+
 @media(max-width:480px) {
+
   nav a {
     flex: 1 1 40%;
     text-align: center;
@@ -228,174 +328,439 @@ footer {
   .panel {
     padding: 15px;
   }
+
+  .hero {
+    padding: 30px 15px;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .actions button {
+    width: 100%;
+  }
+
 }
+
 </style>
+
 </head>
 
 <body>
 
-<header>
-  <h1>⚡ MONEY AI BUSINESS ULTIMATE</h1>
+<!-- =========================================
+     EN-TETE
+========================================= -->
 
-  <p id="subtitle">
+<header>
+
+  <h1>
+    ⚡ MONEY AI BUSINESS ULTIMATE
+  </h1>
+
+  <p id="heroSubtitle">
     Solutions digitales et agents IA pour le monde entier
   </p>
 
-  <label for="language">🌍 Langue</label>
+  <label for="language">
+    🌍 Langue
+  </label>
 
-  <select id="language" style="max-width:180px">
-    <option value="fr">Français</option>
-    <option value="en">English</option>
-    <option value="de">Deutsch</option>
-    <option value="es">Español</option>
+  <select
+    id="language"
+    style="max-width:180px"
+  >
+
+    <option value="fr">
+      Français
+    </option>
+
+    <option value="en">
+      English
+    </option>
+
+    <option value="de">
+      Deutsch
+    </option>
+
+    <option value="es">
+      Español
+    </option>
+
   </select>
 
-  <nav>
-    <a href="#home">🏠 Accueil</a>
-    <a href="#catalog">🛍️ Catalogue</a>
-    <a href="#agents">🤖 Agents IA</a>
+  <!-- NAVIGATION -->
 
-    <a href="#dashboard" id="adminNav" hidden>
+  <nav>
+
+    <a href="#home">
+      🏠 Accueil
+    </a>
+
+    <a href="#catalog">
+      🛍️ Catalogue
+    </a>
+
+    <a href="#agents">
+      🤖 Agents IA
+    </a>
+
+    <a
+      href="#dashboard"
+      id="adminNav"
+      hidden
+    >
       👑 Administration
     </a>
 
-    <a href="#client" id="clientNav" hidden>
+    <a
+      href="#client"
+      id="clientNav"
+      hidden
+    >
       📦 Espace client
     </a>
 
-    <a href="#account">👤 Mon compte</a>
+    <a href="#account">
+      👤 Mon compte
+    </a>
+
   </nav>
+
 </header>
 
 <main>
 
+<!-- =========================================
+     ACCUEIL
+========================================= -->
+
 <section id="home">
+
   <div class="hero">
+
     <h2 id="heroTitle">
       Développez votre activité avec l'intelligence artificielle
     </h2>
 
     <p>
-      Des outils numériques pour les entreprises,
-      les indépendants et les professionnels du transport.
+      Des solutions numériques pour les entreprises,
+      les indépendants et les particuliers.
     </p>
 
-    <a class="btn" href="#catalog">
+    <a
+      class="btn"
+      href="#catalog"
+    >
       Découvrir nos offres
     </a>
+
   </div>
 
   <div class="grid">
+
     <div class="card">
-      <h3>🌍 International</h3>
-      <p>Solutions numériques accessibles en ligne.</p>
+
+      <h3>
+        🌍 International
+      </h3>
+
+      <p>
+        Solutions numériques accessibles
+        partout dans le monde.
+      </p>
+
     </div>
 
     <div class="card">
-      <h3>🚛 Transport</h3>
-      <p>Planification et gestion de flotte.</p>
+
+      <h3>
+        💼 Gestion digitale
+      </h3>
+
+      <p>
+        Outils pour améliorer votre organisation,
+        vos finances et votre productivité.
+      </p>
+
     </div>
 
     <div class="card">
-      <h3>🤖 Intelligence artificielle</h3>
-      <p>Agents IA en préparation.</p>
+
+      <h3>
+        🤖 Intelligence artificielle
+      </h3>
+
+      <p>
+        Agents IA et automatisations
+        en préparation.
+      </p>
+
     </div>
+
   </div>
+
 </section>
 
-<section id="catalog">
-  <div class="panel">
-    <h2>🛍️ Catalogue public</h2>
+<!-- =========================================
+     CATALOGUE PUBLIC
+========================================= -->
 
-    <p id="catalogStatus" class="status">
+<section id="catalog">
+
+  <div class="panel">
+
+    <h2>
+      🛍️ Catalogue public
+    </h2>
+
+    <p
+      id="catalogStatus"
+      class="status"
+    >
       Chargement du catalogue...
     </p>
 
-    <div id="storefront" class="grid"></div>
+    <div
+      id="storefront"
+      class="grid"
+    ></div>
+
   </div>
+
 </section>
 
+<!-- =========================================
+     AGENTS IA
+========================================= -->
+
 <section id="agents">
+
   <div class="panel">
-    <h2>🤖 Nos agents IA</h2>
+
+    <h2>
+      🤖 Nos agents IA
+    </h2>
 
     <p class="warning">
-      Services en préparation.
+      Ces services sont en préparation.
+      Ils ne sont pas encore activés.
     </p>
 
     <div class="grid">
-      <div class="card">🔎 JobAgent</div>
-      <div class="card">🚛 TransportAgent</div>
-      <div class="card">💼 SalesAgent</div>
-      <div class="card">📄 AdminAgent</div>
-      <div class="card">📣 MarketingAgent</div>
-      <div class="card">🌍 TranslateAgent</div>
-      <div class="card">🎧 SupportAgent</div>
+
+      <div class="card">
+        🔎 JobAgent
+      </div>
+
+      <div class="card">
+        💼 SalesAgent
+      </div>
+
+      <div class="card">
+        📄 AdminAgent
+      </div>
+
+      <div class="card">
+        📣 MarketingAgent
+      </div>
+
+      <div class="card">
+        🌍 TranslateAgent
+      </div>
+
+      <div class="card">
+        🎧 SupportAgent
+      </div>
+
+      <div class="card">
+        📊 FinanceAgent
+      </div>
+
     </div>
+
   </div>
+
 </section>
 
-<section id="dashboard">
+<!-- =========================================
+     ADMINISTRATION
+========================================= -->
+
+<section
+  id="dashboard"
+  hidden
+>
 
   <div class="panel">
-    <h2>👑 Tableau de bord administrateur</h2>
+
+    <h2>
+      👑 Tableau de bord administrateur
+    </h2>
 
     <p class="status">
       Accès réservé à l'administrateur.
     </p>
+
   </div>
+
+  <!-- STATISTIQUES -->
 
   <div class="grid">
+
     <div class="card">
+
       Produits
-      <span class="metric" id="count">0</span>
+
+      <span
+        class="metric"
+        id="count"
+      >
+        0
+      </span>
+
     </div>
 
     <div class="card">
+
       Publiés
-      <span class="metric" id="published">0</span>
+
+      <span
+        class="metric"
+        id="published"
+      >
+        0
+      </span>
+
     </div>
 
     <div class="card">
+
       Ventes importées
-      <span class="metric" id="sales">0</span>
+
+      <span
+        class="metric"
+        id="sales"
+      >
+        0
+      </span>
+
     </div>
 
     <div class="card">
-      CA CHF
-      <span class="metric" id="revenue">0.00</span>
+
+      Chiffre d'affaires CHF
+
+      <span
+        class="metric"
+        id="revenue"
+      >
+        0.00
+      </span>
+
     </div>
+
   </div>
 
+  <!-- SYNCHRONISATION -->
+
   <div class="panel">
-    <h2>Gestion des produits</h2>
+
+    <h3>
+      ☁️ Synchronisation Firebase
+    </h3>
+
+    <p class="status">
+      Les modifications du tableau de bord
+      sont synchronisées avec Firestore.
+    </p>
+
+    <p>
+      La publication du catalogue nécessite
+      une confirmation.
+    </p>
+
+  </div>
+
+  <!-- PRODUITS -->
+
+  <div class="panel">
+
+    <h2>
+      📦 Gestion des produits
+    </h2>
 
     <div class="scroll">
+
       <table>
+
         <thead>
+
           <tr>
-            <th>Produit</th>
-            <th>Catégorie</th>
-            <th>Prix</th>
-            <th>Statut</th>
-            <th>Action</th>
+
+            <th>
+              Produit
+            </th>
+
+            <th>
+              Catégorie
+            </th>
+
+            <th>
+              Prix
+            </th>
+
+            <th>
+              Statut
+            </th>
+
+            <th>
+              Action
+            </th>
+
           </tr>
+
         </thead>
 
         <tbody id="products"></tbody>
+
       </table>
+
     </div>
 
-    <h3>Ajouter un produit</h3>
+    <h3>
+      Ajouter un produit
+    </h3>
 
     <form id="addProduct">
-      <label for="productName">Nom</label>
-      <input id="productName" required maxlength="100">
 
-      <label for="productCategory">Catégorie</label>
-      <input id="productCategory" required maxlength="40">
+      <label for="productName">
+        Nom du produit
+      </label>
 
-      <label for="productPrice">Prix CHF</label>
+      <input
+        id="productName"
+        type="text"
+        maxlength="100"
+        required
+      >
+
+      <label for="productCategory">
+        Catégorie
+      </label>
+
+      <input
+        id="productCategory"
+        type="text"
+        maxlength="40"
+        required
+      >
+
+      <label for="productPrice">
+        Prix CHF
+      </label>
+
       <input
         id="productPrice"
         type="number"
@@ -405,64 +770,134 @@ footer {
         required
       >
 
-      <button type="submit">Ajouter</button>
+      <button type="submit">
+        ➕ Ajouter le produit
+      </button>
+
     </form>
 
     <hr>
 
-    <h3>🌍 Publication du catalogue</h3>
+    <!-- PUBLICATION -->
+
+    <h3>
+      🌍 Publication du catalogue
+    </h3>
 
     <p>
-      Seuls les produits au statut « Publié » seront visibles.
+      Seuls les produits ayant le statut
+      « Publié » pourront apparaître
+      dans le catalogue public.
     </p>
 
-    <button id="publishCatalog" type="button">
-      Publier le catalogue
+    <button
+      id="publishCatalog"
+      type="button"
+    >
+      🚀 Publier le catalogue
     </button>
 
-    <p id="publishStatus" class="notice"></p>
+    <p
+      id="publishStatus"
+      class="notice"
+      aria-live="polite"
+    ></p>
+
   </div>
 
+  <!-- VENTES -->
+
   <div class="panel">
-    <h2>📊 Ventes et sauvegardes</h2>
 
-    <p>CSV : date,produit,montant,devise,commande</p>
+    <h2>
+      📊 Ventes et sauvegardes
+    </h2>
 
-    <label for="csvFile">Importer CSV</label>
-    <input id="csvFile" type="file" accept=".csv,text/csv">
+    <p>
+      Format CSV :
+      date,produit,montant,devise,commande
+    </p>
+
+    <label for="csvFile">
+      Importer les ventes CSV
+    </label>
+
+    <input
+      id="csvFile"
+      type="file"
+      accept=".csv,text/csv"
+    >
 
     <div class="actions">
-      <button id="exportCSV" type="button">
-        Exporter CSV
+
+      <button
+        id="exportCSV"
+        type="button"
+      >
+        📊 Exporter CSV
       </button>
 
-      <button id="backup" type="button">
-        Sauvegarder JSON
+      <button
+        id="backup"
+        type="button"
+      >
+        💾 Sauvegarder JSON
       </button>
+
     </div>
 
-    <label for="restore">Restaurer JSON</label>
-    <input id="restore" type="file" accept=".json">
+    <label for="restore">
+      Restaurer une sauvegarde JSON
+    </label>
 
-    <p id="notice" class="notice"></p>
+    <input
+      id="restore"
+      type="file"
+      accept=".json,application/json"
+    >
+
+    <p
+      id="notice"
+      class="notice"
+      aria-live="polite"
+    ></p>
+
   </div>
 
 </section>
 
-<section id="client" hidden>
+<!-- =========================================
+     ESPACE CLIENT
+========================================= -->
+
+<section
+  id="client"
+  hidden
+>
 
   <div class="panel">
-    <h2>👤 Mon espace client</h2>
 
-    <p id="clientStatus" class="status">
-      Chargement...
+    <h2>
+      👤 Mon espace client
+    </h2>
+
+    <p
+      id="clientStatus"
+      class="status"
+      aria-live="polite"
+    >
+      Chargement du profil...
     </p>
 
     <form id="clientProfileForm">
-      <label for="clientName">Nom affiché</label>
+
+      <label for="clientName">
+        Nom affiché
+      </label>
 
       <input
         id="clientName"
+        type="text"
         maxlength="80"
         required
       >
@@ -472,112 +907,253 @@ footer {
       </label>
 
       <select id="clientLanguage">
-        <option value="fr">Français</option>
-        <option value="en">English</option>
-        <option value="de">Deutsch</option>
-        <option value="es">Español</option>
+
+        <option value="fr">
+          Français
+        </option>
+
+        <option value="en">
+          English
+        </option>
+
+        <option value="de">
+          Deutsch
+        </option>
+
+        <option value="es">
+          Español
+        </option>
+
       </select>
 
       <button type="submit">
         💾 Enregistrer mon profil
       </button>
+
     </form>
+
   </div>
 
   <div class="grid">
+
     <div class="card">
-      <h3>📦 Mes produits</h3>
-      <p>Achats non activés.</p>
+
+      <h3>
+        📦 Mes produits
+      </h3>
+
+      <p>
+        Achats non activés.
+      </p>
+
     </div>
 
     <div class="card">
-      <h3>🤖 Mes agents IA</h3>
-      <p>Services en préparation.</p>
+
+      <h3>
+        🤖 Mes agents IA
+      </h3>
+
+      <p>
+        Services en préparation.
+      </p>
+
     </div>
 
     <div class="card">
-      <h3>💳 Mes abonnements</h3>
-      <p>Non activés.</p>
+
+      <h3>
+        💳 Mes abonnements
+      </h3>
+
+      <p>
+        Abonnements non activés.
+      </p>
+
     </div>
+
   </div>
 
 </section>
 
+<!-- =========================================
+     COMPTE UTILISATEUR
+========================================= -->
+
 <section id="account">
 
   <div class="panel">
-    <h2>👤 Mon compte</h2>
 
-    <h3>☁️ Synchronisation Firebase</h3>
+    <h2>
+      👤 Mon compte
+    </h2>
 
-    <p id="cloudStatus" class="status">
+    <h3>
+      ☁️ Connexion Firebase
+    </h3>
+
+    <p
+      id="cloudStatus"
+      class="status"
+      aria-live="polite"
+    >
       ⏳ Initialisation Firebase...
     </p>
 
-    <p id="roleStatus" class="status">
+    <p
+      id="roleStatus"
+      class="status"
+      aria-live="polite"
+    >
       Vérification des autorisations...
     </p>
 
+    <!-- CONNEXION -->
+
+    <h3>
+      🔐 Se connecter
+    </h3>
+
     <form id="loginForm">
 
-      <label for="email">Adresse e-mail</label>
+      <label for="loginEmail">
+        Adresse e-mail
+      </label>
 
       <input
-        id="email"
+        id="loginEmail"
         type="email"
         autocomplete="email"
         required
       >
 
-      <label for="password">Mot de passe</label>
+      <label for="loginPassword">
+        Mot de passe
+      </label>
 
       <input
-        id="password"
+        id="loginPassword"
         type="password"
         autocomplete="current-password"
         minlength="6"
         required
       >
 
-      <div class="actions">
-        <button id="login" type="submit" disabled>
-          Connexion
-        </button>
+      <button
+        id="login"
+        type="submit"
+      >
+        🔐 Connexion
+      </button>
 
-        <button id="register" type="button" disabled>
-          Créer un compte
-        </button>
-
-        <button
-          id="logout"
-          type="button"
-          class="danger"
-          disabled
-        >
-          Déconnexion
-        </button>
-      </div>
     </form>
 
-    <p id="authNotice" class="notice"></p>
+    <hr>
+
+    <!-- CREATION DE COMPTE -->
+
+    <h3>
+      🆕 Créer un compte
+    </h3>
+
+    <form id="registerForm">
+
+      <label for="registerEmail">
+        Adresse e-mail
+      </label>
+
+      <input
+        id="registerEmail"
+        type="email"
+        autocomplete="email"
+        required
+      >
+
+      <label for="registerPassword">
+        Mot de passe
+      </label>
+
+      <input
+        id="registerPassword"
+        type="password"
+        autocomplete="new-password"
+        minlength="6"
+        required
+      >
+
+      <button
+        id="register"
+        type="submit"
+      >
+        ➕ Créer mon compte
+      </button>
+
+    </form>
+
+    <hr>
+
+    <!-- DECONNEXION -->
+
+    <h3>
+      🚪 Déconnexion
+    </h3>
+
+    <button
+      id="logoutButton"
+      type="button"
+      class="danger"
+    >
+      Se déconnecter
+    </button>
+
+    <p
+      id="authStatus"
+      class="notice"
+      aria-live="polite"
+    >
+      En attente de connexion...
+    </p>
 
     <p class="warning">
-      Ne partagez jamais votre mot de passe.
+      🔒 Ne partagez jamais votre mot de passe.
       Conservez une sauvegarde de vos données.
     </p>
+
   </div>
 
 </section>
 
 </main>
 
+<!-- =========================================
+     PIED DE PAGE
+========================================= -->
+
 <footer>
-  MONEY AI BUSINESS ULTIMATE<br>
-  Plateforme internationale en développement<br>
+
+  <strong>
+    MONEY AI BUSINESS ULTIMATE
+  </strong>
+
+  <br>
+
+  Plateforme internationale en développement
+
+  <br>
+
   Paiements et agents IA non activés
+
 </footer>
 
-<script type="module" src="./app.js"></script>
+<!-- =========================================
+     JAVASCRIPT FIREBASE
+========================================= -->
+
+<script
+  type="module"
+  src="./app.js"
+></script>
 
 </body>
+
 </html>
